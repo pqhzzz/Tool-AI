@@ -1,3 +1,0 @@
-# Nhật ký đóng góp tuần …
-| Thành viên | Việc đã làm (link PR/issue) | Giờ | Việc tuần sau | Vướng mắc |
-|---|---|---|---|---|

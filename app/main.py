@@ -5,11 +5,13 @@ Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import config, llm
+from . import bookings, config, llm
 
 app = FastAPI(title="CK10 - Lab Asset Management", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS,  # không dùng "*"
-                   allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "DELETE"],
+                   allow_headers=["Content-Type", "Authorization"])
+app.include_router(bookings.router)
 
 
 @app.get("/api/suc-khoe")

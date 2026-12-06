@@ -1,0 +1,1501 @@
+asset_id,category,room_id,status,owner_id
+TS0001,Laptop,LAB06,maintenance,QL01
+TS0002,Laptop,LAB04,maintenance,QL02
+TS0003,May chieu,LAB08,maintenance,QL03
+TS0004,May chieu,LAB04,available,QL04
+TS0005,Laptop,LAB02,available,QL05
+TS0006,Laptop,LAB08,available,QL06
+TS0007,May chieu,LAB06,available,QL07
+TS0008,May chieu,LAB05,available,QL08
+TS0009,Kinh hien vi,LAB07,maintenance,QL01
+TS0010,Laptop,LAB06,available,QL02
+TS0011,Kinh hien vi,LAB05,available,QL03
+TS0012,May do,LAB05,available,QL04
+TS0013,Kinh hien vi,LAB06,available,QL05
+TS0014,May chieu,LAB02,available,QL06
+TS0015,May chieu,LAB02,available,QL07
+TS0016,May chieu,LAB07,maintenance,QL08
+TS0017,Kinh hien vi,LAB07,maintenance,QL01
+TS0018,May chieu,LAB01,maintenance,QL02
+TS0019,May do,LAB03,available,QL03
+TS0020,Laptop,LAB07,available,QL04
+TS0021,May do,LAB08,available,QL05
+TS0022,Laptop,LAB08,maintenance,QL06
+TS0023,May chieu,LAB05,maintenance,QL07
+TS0024,May chieu,LAB05,maintenance,QL08
+TS0025,May chieu,LAB07,available,QL01
+TS0026,May do,LAB05,available,QL02
+TS0027,Laptop,LAB01,available,QL03
+TS0028,May chieu,LAB08,available,QL04
+TS0029,May do,LAB05,maintenance,QL05
+TS0030,May chieu,LAB08,maintenance,QL06
+TS0031,May chieu,LAB07,maintenance,QL07
+TS0032,Laptop,LAB05,available,QL08
+TS0033,May chieu,LAB02,available,QL01
+TS0034,Kinh hien vi,LAB08,available,QL02
+TS0035,May chieu,LAB08,available,QL03
+TS0036,Kinh hien vi,LAB08,available,QL04
+TS0037,Laptop,LAB04,maintenance,QL05
+TS0038,May chieu,LAB03,available,QL06
+TS0039,Laptop,LAB02,available,QL07
+TS0040,May chieu,LAB02,maintenance,QL08
+TS0041,May do,LAB04,available,QL01
+TS0042,Laptop,LAB05,maintenance,QL02
+TS0043,Kinh hien vi,LAB03,available,QL03
+TS0044,Kinh hien vi,LAB08,maintenance,QL04
+TS0045,May do,LAB04,available,QL05
+TS0046,May do,LAB05,available,QL06
+TS0047,May chieu,LAB03,available,QL07
+TS0048,Kinh hien vi,LAB07,available,QL08
+TS0049,May do,LAB04,available,QL01
+TS0050,Laptop,LAB02,available,QL02
+TS0051,Laptop,LAB01,available,QL03
+TS0052,Kinh hien vi,LAB01,available,QL04
+TS0053,May chieu,LAB06,maintenance,QL05
+TS0054,Kinh hien vi,LAB08,available,QL06
+TS0055,Laptop,LAB08,available,QL07
+TS0056,May do,LAB03,maintenance,QL08
+TS0057,May do,LAB07,maintenance,QL01
+TS0058,Kinh hien vi,LAB08,maintenance,QL02
+TS0059,May do,LAB02,maintenance,QL03
+TS0060,May chieu,LAB01,available,QL04
+TS0061,May do,LAB01,maintenance,QL05
+TS0062,Laptop,LAB08,maintenance,QL06
+TS0063,May do,LAB08,maintenance,QL07
+TS0064,Laptop,LAB03,maintenance,QL08
+TS0065,May do,LAB03,available,QL01
+TS0066,May do,LAB07,available,QL02
+TS0067,May chieu,LAB07,available,QL03
+TS0068,May chieu,LAB05,available,QL04
+TS0069,Kinh hien vi,LAB03,available,QL05
+TS0070,May chieu,LAB08,available,QL06
+TS0071,Kinh hien vi,LAB08,available,QL07
+TS0072,Kinh hien vi,LAB08,available,QL08
+TS0073,Laptop,LAB05,available,QL01
+TS0074,May do,LAB04,available,QL02
+TS0075,Laptop,LAB08,maintenance,QL03
+TS0076,Kinh hien vi,LAB07,maintenance,QL04
+TS0077,May do,LAB01,available,QL05
+TS0078,May do,LAB06,maintenance,QL06
+TS0079,May do,LAB02,maintenance,QL07
+TS0080,Kinh hien vi,LAB04,maintenance,QL08
+TS0081,Kinh hien vi,LAB05,maintenance,QL01
+TS0082,May do,LAB02,available,QL02
+TS0083,Laptop,LAB07,available,QL03
+TS0084,Laptop,LAB01,available,QL04
+TS0085,May do,LAB02,maintenance,QL05
+TS0086,Kinh hien vi,LAB05,maintenance,QL06
+TS0087,Laptop,LAB05,available,QL07
+TS0088,May do,LAB05,available,QL08
+TS0089,Laptop,LAB01,available,QL01
+TS0090,Kinh hien vi,LAB07,available,QL02
+TS0091,Laptop,LAB02,available,QL03
+TS0092,Laptop,LAB05,available,QL04
+TS0093,Laptop,LAB06,available,QL05
+TS0094,May chieu,LAB01,available,QL06
+TS0095,Kinh hien vi,LAB04,maintenance,QL07
+TS0096,May chieu,LAB07,maintenance,QL08
+TS0097,Laptop,LAB06,maintenance,QL01
+TS0098,Kinh hien vi,LAB07,available,QL02
+TS0099,Kinh hien vi,LAB01,maintenance,QL03
+TS0100,May chieu,LAB01,available,QL04
+TS0101,Kinh hien vi,LAB05,maintenance,QL05
+TS0102,Laptop,LAB05,available,QL06
+TS0103,Kinh hien vi,LAB01,maintenance,QL07
+TS0104,Kinh hien vi,LAB04,maintenance,QL08
+TS0105,Laptop,LAB02,available,QL01
+TS0106,Laptop,LAB02,available,QL02
+TS0107,May do,LAB06,maintenance,QL03
+TS0108,Kinh hien vi,LAB01,available,QL04
+TS0109,May do,LAB06,available,QL05
+TS0110,May chieu,LAB07,available,QL06
+TS0111,May chieu,LAB04,available,QL07
+TS0112,May do,LAB01,maintenance,QL08
+TS0113,May chieu,LAB05,available,QL01
+TS0114,May do,LAB01,available,QL02
+TS0115,Kinh hien vi,LAB08,available,QL03
+TS0116,Kinh hien vi,LAB06,available,QL04
+TS0117,Laptop,LAB03,maintenance,QL05
+TS0118,Laptop,LAB05,available,QL06
+TS0119,Kinh hien vi,LAB01,maintenance,QL07
+TS0120,Laptop,LAB04,available,QL08
+TS0121,Laptop,LAB04,maintenance,QL01
+TS0122,May do,LAB07,maintenance,QL02
+TS0123,Kinh hien vi,LAB04,maintenance,QL03
+TS0124,Kinh hien vi,LAB06,available,QL04
+TS0125,Kinh hien vi,LAB06,available,QL05
+TS0126,May chieu,LAB08,maintenance,QL06
+TS0127,Kinh hien vi,LAB04,available,QL07
+TS0128,May chieu,LAB03,available,QL08
+TS0129,Laptop,LAB06,maintenance,QL01
+TS0130,May chieu,LAB01,maintenance,QL02
+TS0131,May do,LAB02,available,QL03
+TS0132,Kinh hien vi,LAB05,available,QL04
+TS0133,Laptop,LAB01,maintenance,QL05
+TS0134,May do,LAB05,maintenance,QL06
+TS0135,Laptop,LAB07,available,QL07
+TS0136,May do,LAB02,available,QL08
+TS0137,May do,LAB07,available,QL01
+TS0138,Kinh hien vi,LAB05,available,QL02
+TS0139,May do,LAB03,available,QL03
+TS0140,Kinh hien vi,LAB05,available,QL04
+TS0141,May do,LAB07,available,QL05
+TS0142,Laptop,LAB08,available,QL06
+TS0143,Kinh hien vi,LAB03,maintenance,QL07
+TS0144,Laptop,LAB03,available,QL08
+TS0145,May do,LAB03,available,QL01
+TS0146,Laptop,LAB01,available,QL02
+TS0147,Laptop,LAB06,available,QL03
+TS0148,May do,LAB03,maintenance,QL04
+TS0149,May do,LAB03,available,QL05
+TS0150,Kinh hien vi,LAB08,available,QL06
+TS0151,Laptop,LAB07,available,QL07
+TS0152,Kinh hien vi,LAB02,available,QL08
+TS0153,May chieu,LAB08,available,QL01
+TS0154,May do,LAB06,maintenance,QL02
+TS0155,May chieu,LAB06,available,QL03
+TS0156,Laptop,LAB02,available,QL04
+TS0157,Kinh hien vi,LAB05,maintenance,QL05
+TS0158,May do,LAB03,available,QL06
+TS0159,May chieu,LAB06,available,QL07
+TS0160,May chieu,LAB07,available,QL08
+TS0161,May do,LAB04,available,QL01
+TS0162,May do,LAB06,available,QL02
+TS0163,May chieu,LAB07,available,QL03
+TS0164,May do,LAB08,maintenance,QL04
+TS0165,May do,LAB07,available,QL05
+TS0166,Kinh hien vi,LAB02,available,QL06
+TS0167,Kinh hien vi,LAB08,available,QL07
+TS0168,May do,LAB05,available,QL08
+TS0169,Kinh hien vi,LAB03,maintenance,QL01
+TS0170,Laptop,LAB05,available,QL02
+TS0171,May chieu,LAB07,available,QL03
+TS0172,Laptop,LAB06,maintenance,QL04
+TS0173,May chieu,LAB06,available,QL05
+TS0174,May chieu,LAB04,available,QL06
+TS0175,Kinh hien vi,LAB06,available,QL07
+TS0176,May chieu,LAB03,available,QL08
+TS0177,Kinh hien vi,LAB05,available,QL01
+TS0178,Kinh hien vi,LAB07,available,QL02
+TS0179,May chieu,LAB06,available,QL03
+TS0180,Laptop,LAB04,maintenance,QL04
+TS0181,Laptop,LAB05,available,QL05
+TS0182,Laptop,LAB04,available,QL06
+TS0183,Kinh hien vi,LAB06,available,QL07
+TS0184,May do,LAB01,available,QL08
+TS0185,May do,LAB06,available,QL01
+TS0186,May chieu,LAB04,maintenance,QL02
+TS0187,May do,LAB05,available,QL03
+TS0188,May chieu,LAB03,available,QL04
+TS0189,Laptop,LAB05,available,QL05
+TS0190,Laptop,LAB03,maintenance,QL06
+TS0191,May do,LAB08,maintenance,QL07
+TS0192,Kinh hien vi,LAB06,available,QL08
+TS0193,Kinh hien vi,LAB08,available,QL01
+TS0194,May chieu,LAB06,available,QL02
+TS0195,Laptop,LAB08,available,QL03
+TS0196,Laptop,LAB08,available,QL04
+TS0197,Kinh hien vi,LAB08,available,QL05
+TS0198,Kinh hien vi,LAB05,maintenance,QL06
+TS0199,May chieu,LAB05,available,QL07
+TS0200,Laptop,LAB07,available,QL08
+TS0201,Kinh hien vi,LAB08,maintenance,QL01
+TS0202,Laptop,LAB06,available,QL02
+TS0203,Kinh hien vi,LAB06,available,QL03
+TS0204,May do,LAB02,maintenance,QL04
+TS0205,May do,LAB05,maintenance,QL05
+TS0206,May chieu,LAB02,maintenance,QL06
+TS0207,May do,LAB01,available,QL07
+TS0208,May do,LAB04,available,QL08
+TS0209,May do,LAB04,available,QL01
+TS0210,May chieu,LAB03,maintenance,QL02
+TS0211,Kinh hien vi,LAB06,maintenance,QL03
+TS0212,May chieu,LAB04,available,QL04
+TS0213,May do,LAB03,available,QL05
+TS0214,Laptop,LAB01,available,QL06
+TS0215,Kinh hien vi,LAB03,available,QL07
+TS0216,Kinh hien vi,LAB06,available,QL08
+TS0217,May chieu,LAB03,available,QL01
+TS0218,Laptop,LAB03,maintenance,QL02
+TS0219,May do,LAB07,maintenance,QL03
+TS0220,May chieu,LAB01,available,QL04
+TS0221,May do,LAB06,maintenance,QL05
+TS0222,Laptop,LAB08,maintenance,QL06
+TS0223,May chieu,LAB03,available,QL07
+TS0224,May do,LAB01,available,QL08
+TS0225,Laptop,LAB01,available,QL01
+TS0226,Kinh hien vi,LAB05,available,QL02
+TS0227,Laptop,LAB03,maintenance,QL03
+TS0228,May do,LAB02,available,QL04
+TS0229,May chieu,LAB04,available,QL05
+TS0230,May do,LAB04,maintenance,QL06
+TS0231,May chieu,LAB04,available,QL07
+TS0232,May do,LAB07,maintenance,QL08
+TS0233,May chieu,LAB08,available,QL01
+TS0234,May do,LAB05,maintenance,QL02
+TS0235,May chieu,LAB08,available,QL03
+TS0236,May do,LAB04,available,QL04
+TS0237,Laptop,LAB06,maintenance,QL05
+TS0238,May do,LAB02,available,QL06
+TS0239,May do,LAB07,available,QL07
+TS0240,May chieu,LAB01,maintenance,QL08
+TS0241,May do,LAB05,available,QL01
+TS0242,Kinh hien vi,LAB07,available,QL02
+TS0243,May chieu,LAB08,available,QL03
+TS0244,Kinh hien vi,LAB08,available,QL04
+TS0245,Laptop,LAB03,maintenance,QL05
+TS0246,May do,LAB06,available,QL06
+TS0247,May chieu,LAB01,maintenance,QL07
+TS0248,Kinh hien vi,LAB05,maintenance,QL08
+TS0249,Laptop,LAB08,available,QL01
+TS0250,Kinh hien vi,LAB02,available,QL02
+TS0251,Kinh hien vi,LAB01,available,QL03
+TS0252,Laptop,LAB02,maintenance,QL04
+TS0253,May chieu,LAB02,available,QL05
+TS0254,May chieu,LAB08,maintenance,QL06
+TS0255,Laptop,LAB03,available,QL07
+TS0256,May do,LAB01,available,QL08
+TS0257,May chieu,LAB02,available,QL01
+TS0258,Kinh hien vi,LAB01,available,QL02
+TS0259,Laptop,LAB02,maintenance,QL03
+TS0260,Kinh hien vi,LAB03,available,QL04
+TS0261,May chieu,LAB04,available,QL05
+TS0262,May chieu,LAB04,available,QL06
+TS0263,May do,LAB06,available,QL07
+TS0264,Laptop,LAB08,available,QL08
+TS0265,May do,LAB08,available,QL01
+TS0266,Laptop,LAB08,maintenance,QL02
+TS0267,May chieu,LAB08,maintenance,QL03
+TS0268,Laptop,LAB08,available,QL04
+TS0269,May chieu,LAB01,maintenance,QL05
+TS0270,May chieu,LAB03,available,QL06
+TS0271,May do,LAB06,available,QL07
+TS0272,May chieu,LAB01,available,QL08
+TS0273,May do,LAB02,maintenance,QL01
+TS0274,Kinh hien vi,LAB04,maintenance,QL02
+TS0275,Laptop,LAB03,available,QL03
+TS0276,May chieu,LAB02,available,QL04
+TS0277,May chieu,LAB07,available,QL05
+TS0278,May do,LAB04,available,QL06
+TS0279,Kinh hien vi,LAB03,maintenance,QL07
+TS0280,Kinh hien vi,LAB06,available,QL08
+TS0281,Kinh hien vi,LAB03,available,QL01
+TS0282,May do,LAB02,available,QL02
+TS0283,Laptop,LAB06,maintenance,QL03
+TS0284,May chieu,LAB01,available,QL04
+TS0285,May chieu,LAB01,available,QL05
+TS0286,Laptop,LAB03,maintenance,QL06
+TS0287,Laptop,LAB05,available,QL07
+TS0288,Laptop,LAB05,maintenance,QL08
+TS0289,Laptop,LAB08,available,QL01
+TS0290,Laptop,LAB03,maintenance,QL02
+TS0291,May do,LAB08,available,QL03
+TS0292,Kinh hien vi,LAB04,maintenance,QL04
+TS0293,May chieu,LAB08,available,QL05
+TS0294,May do,LAB01,available,QL06
+TS0295,May chieu,LAB07,maintenance,QL07
+TS0296,Laptop,LAB08,maintenance,QL08
+TS0297,May do,LAB03,available,QL01
+TS0298,May do,LAB04,maintenance,QL02
+TS0299,Kinh hien vi,LAB07,available,QL03
+TS0300,May do,LAB08,available,QL04
+TS0301,Laptop,LAB06,available,QL05
+TS0302,May do,LAB04,available,QL06
+TS0303,May do,LAB06,available,QL07
+TS0304,May chieu,LAB02,available,QL08
+TS0305,Laptop,LAB07,available,QL01
+TS0306,May chieu,LAB07,maintenance,QL02
+TS0307,Kinh hien vi,LAB06,available,QL03
+TS0308,Laptop,LAB05,available,QL04
+TS0309,Laptop,LAB07,available,QL05
+TS0310,Kinh hien vi,LAB03,available,QL06
+TS0311,Laptop,LAB01,available,QL07
+TS0312,May do,LAB08,maintenance,QL08
+TS0313,Laptop,LAB04,maintenance,QL01
+TS0314,May chieu,LAB03,maintenance,QL02
+TS0315,May chieu,LAB02,available,QL03
+TS0316,May do,LAB01,maintenance,QL04
+TS0317,Kinh hien vi,LAB03,available,QL05
+TS0318,Kinh hien vi,LAB01,available,QL06
+TS0319,Kinh hien vi,LAB03,available,QL07
+TS0320,Laptop,LAB08,maintenance,QL08
+TS0321,Laptop,LAB02,available,QL01
+TS0322,Kinh hien vi,LAB08,available,QL02
+TS0323,May chieu,LAB05,available,QL03
+TS0324,May chieu,LAB05,available,QL04
+TS0325,May chieu,LAB07,available,QL05
+TS0326,Kinh hien vi,LAB06,available,QL06
+TS0327,Laptop,LAB01,available,QL07
+TS0328,May do,LAB05,maintenance,QL08
+TS0329,May chieu,LAB04,maintenance,QL01
+TS0330,Kinh hien vi,LAB03,available,QL02
+TS0331,May do,LAB07,available,QL03
+TS0332,Kinh hien vi,LAB07,available,QL04
+TS0333,Kinh hien vi,LAB07,maintenance,QL05
+TS0334,Kinh hien vi,LAB06,available,QL06
+TS0335,May do,LAB03,maintenance,QL07
+TS0336,Kinh hien vi,LAB01,maintenance,QL08
+TS0337,May do,LAB05,available,QL01
+TS0338,May chieu,LAB03,available,QL02
+TS0339,May chieu,LAB08,maintenance,QL03
+TS0340,Laptop,LAB05,maintenance,QL04
+TS0341,Laptop,LAB06,maintenance,QL05
+TS0342,Kinh hien vi,LAB07,available,QL06
+TS0343,Kinh hien vi,LAB06,available,QL07
+TS0344,May chieu,LAB04,available,QL08
+TS0345,May chieu,LAB07,available,QL01
+TS0346,Kinh hien vi,LAB04,maintenance,QL02
+TS0347,May chieu,LAB06,maintenance,QL03
+TS0348,Laptop,LAB02,available,QL04
+TS0349,May do,LAB03,available,QL05
+TS0350,May chieu,LAB08,available,QL06
+TS0351,May chieu,LAB04,available,QL07
+TS0352,Laptop,LAB02,available,QL08
+TS0353,Laptop,LAB04,available,QL01
+TS0354,Laptop,LAB08,maintenance,QL02
+TS0355,Kinh hien vi,LAB02,available,QL03
+TS0356,May do,LAB06,available,QL04
+TS0357,Laptop,LAB02,available,QL05
+TS0358,Kinh hien vi,LAB03,available,QL06
+TS0359,May chieu,LAB02,maintenance,QL07
+TS0360,Laptop,LAB04,maintenance,QL08
+TS0361,May chieu,LAB06,maintenance,QL01
+TS0362,May do,LAB02,available,QL02
+TS0363,Kinh hien vi,LAB04,available,QL03
+TS0364,May chieu,LAB08,available,QL04
+TS0365,May chieu,LAB03,available,QL05
+TS0366,Laptop,LAB08,available,QL06
+TS0367,Laptop,LAB08,available,QL07
+TS0368,Laptop,LAB08,available,QL08
+TS0369,Kinh hien vi,LAB02,available,QL01
+TS0370,May chieu,LAB03,available,QL02
+TS0371,Laptop,LAB05,maintenance,QL03
+TS0372,May do,LAB07,available,QL04
+TS0373,Kinh hien vi,LAB03,available,QL05
+TS0374,May do,LAB05,available,QL06
+TS0375,May chieu,LAB02,maintenance,QL07
+TS0376,May do,LAB06,available,QL08
+TS0377,May chieu,LAB02,maintenance,QL01
+TS0378,Kinh hien vi,LAB06,available,QL02
+TS0379,Kinh hien vi,LAB04,maintenance,QL03
+TS0380,May do,LAB07,available,QL04
+TS0381,Laptop,LAB05,maintenance,QL05
+TS0382,May chieu,LAB05,available,QL06
+TS0383,Kinh hien vi,LAB04,maintenance,QL07
+TS0384,May chieu,LAB03,available,QL08
+TS0385,Kinh hien vi,LAB05,available,QL01
+TS0386,Laptop,LAB04,available,QL02
+TS0387,May do,LAB06,maintenance,QL03
+TS0388,Kinh hien vi,LAB02,maintenance,QL04
+TS0389,Kinh hien vi,LAB07,maintenance,QL05
+TS0390,May chieu,LAB08,maintenance,QL06
+TS0391,May chieu,LAB02,available,QL07
+TS0392,May chieu,LAB08,maintenance,QL08
+TS0393,Kinh hien vi,LAB07,available,QL01
+TS0394,Laptop,LAB06,available,QL02
+TS0395,Kinh hien vi,LAB05,available,QL03
+TS0396,Laptop,LAB06,available,QL04
+TS0397,May chieu,LAB01,maintenance,QL05
+TS0398,Laptop,LAB05,maintenance,QL06
+TS0399,Laptop,LAB02,available,QL07
+TS0400,May chieu,LAB05,available,QL08
+TS0401,Kinh hien vi,LAB05,available,QL01
+TS0402,May do,LAB04,available,QL02
+TS0403,Laptop,LAB04,available,QL03
+TS0404,Laptop,LAB06,maintenance,QL04
+TS0405,May chieu,LAB02,maintenance,QL05
+TS0406,Laptop,LAB05,available,QL06
+TS0407,Laptop,LAB07,available,QL07
+TS0408,Laptop,LAB02,available,QL08
+TS0409,Laptop,LAB07,available,QL01
+TS0410,May do,LAB08,maintenance,QL02
+TS0411,Laptop,LAB05,available,QL03
+TS0412,Kinh hien vi,LAB08,available,QL04
+TS0413,Laptop,LAB07,available,QL05
+TS0414,May do,LAB05,maintenance,QL06
+TS0415,May do,LAB07,maintenance,QL07
+TS0416,Laptop,LAB02,available,QL08
+TS0417,May chieu,LAB08,available,QL01
+TS0418,May do,LAB01,available,QL02
+TS0419,Laptop,LAB03,available,QL03
+TS0420,May do,LAB05,maintenance,QL04
+TS0421,May chieu,LAB03,available,QL05
+TS0422,Kinh hien vi,LAB03,maintenance,QL06
+TS0423,Kinh hien vi,LAB01,available,QL07
+TS0424,May do,LAB08,available,QL08
+TS0425,Laptop,LAB06,available,QL01
+TS0426,Laptop,LAB01,available,QL02
+TS0427,Laptop,LAB05,maintenance,QL03
+TS0428,May do,LAB04,available,QL04
+TS0429,Kinh hien vi,LAB02,available,QL05
+TS0430,Laptop,LAB02,maintenance,QL06
+TS0431,May do,LAB08,maintenance,QL07
+TS0432,Kinh hien vi,LAB03,available,QL08
+TS0433,May do,LAB04,maintenance,QL01
+TS0434,Kinh hien vi,LAB02,available,QL02
+TS0435,Kinh hien vi,LAB08,available,QL03
+TS0436,May do,LAB04,available,QL04
+TS0437,Kinh hien vi,LAB08,available,QL05
+TS0438,May do,LAB05,maintenance,QL06
+TS0439,Laptop,LAB06,available,QL07
+TS0440,Kinh hien vi,LAB08,maintenance,QL08
+TS0441,Laptop,LAB05,available,QL01
+TS0442,Kinh hien vi,LAB08,available,QL02
+TS0443,Laptop,LAB04,available,QL03
+TS0444,Laptop,LAB05,maintenance,QL04
+TS0445,May chieu,LAB02,available,QL05
+TS0446,Kinh hien vi,LAB05,available,QL06
+TS0447,May do,LAB01,available,QL07
+TS0448,Kinh hien vi,LAB07,available,QL08
+TS0449,May do,LAB04,maintenance,QL01
+TS0450,Laptop,LAB01,available,QL02
+TS0451,May do,LAB01,maintenance,QL03
+TS0452,Kinh hien vi,LAB02,available,QL04
+TS0453,May chieu,LAB07,maintenance,QL05
+TS0454,Kinh hien vi,LAB04,available,QL06
+TS0455,Kinh hien vi,LAB08,maintenance,QL07
+TS0456,May chieu,LAB07,available,QL08
+TS0457,Kinh hien vi,LAB06,available,QL01
+TS0458,Kinh hien vi,LAB06,available,QL02
+TS0459,Laptop,LAB01,available,QL03
+TS0460,May chieu,LAB01,maintenance,QL04
+TS0461,Laptop,LAB08,available,QL05
+TS0462,May chieu,LAB07,available,QL06
+TS0463,Kinh hien vi,LAB02,available,QL07
+TS0464,Laptop,LAB04,available,QL08
+TS0465,May do,LAB04,available,QL01
+TS0466,May do,LAB08,maintenance,QL02
+TS0467,Laptop,LAB02,available,QL03
+TS0468,May chieu,LAB06,available,QL04
+TS0469,May chieu,LAB03,available,QL05
+TS0470,Kinh hien vi,LAB03,available,QL06
+TS0471,May chieu,LAB05,available,QL07
+TS0472,May chieu,LAB07,available,QL08
+TS0473,Laptop,LAB07,available,QL01
+TS0474,Kinh hien vi,LAB04,maintenance,QL02
+TS0475,May chieu,LAB05,available,QL03
+TS0476,May do,LAB06,maintenance,QL04
+TS0477,Laptop,LAB04,maintenance,QL05
+TS0478,Kinh hien vi,LAB03,available,QL06
+TS0479,May chieu,LAB03,available,QL07
+TS0480,May do,LAB05,maintenance,QL08
+TS0481,May chieu,LAB08,available,QL01
+TS0482,Laptop,LAB05,maintenance,QL02
+TS0483,Kinh hien vi,LAB02,maintenance,QL03
+TS0484,Laptop,LAB05,available,QL04
+TS0485,Kinh hien vi,LAB02,available,QL05
+TS0486,May chieu,LAB06,available,QL06
+TS0487,Laptop,LAB02,maintenance,QL07
+TS0488,Kinh hien vi,LAB02,maintenance,QL08
+TS0489,Laptop,LAB03,available,QL01
+TS0490,Kinh hien vi,LAB06,available,QL02
+TS0491,Kinh hien vi,LAB05,available,QL03
+TS0492,Kinh hien vi,LAB03,maintenance,QL04
+TS0493,Kinh hien vi,LAB08,available,QL05
+TS0494,May chieu,LAB02,maintenance,QL06
+TS0495,May do,LAB05,available,QL07
+TS0496,May chieu,LAB01,available,QL08
+TS0497,May chieu,LAB02,maintenance,QL01
+TS0498,Kinh hien vi,LAB07,maintenance,QL02
+TS0499,Laptop,LAB01,available,QL03
+TS0500,Laptop,LAB01,maintenance,QL04
+TS0501,Laptop,LAB06,maintenance,QL05
+TS0502,May do,LAB01,available,QL06
+TS0503,May chieu,LAB01,available,QL07
+TS0504,Laptop,LAB08,available,QL08
+TS0505,May do,LAB03,available,QL01
+TS0506,May do,LAB04,available,QL02
+TS0507,Kinh hien vi,LAB08,available,QL03
+TS0508,May do,LAB01,available,QL04
+TS0509,May chieu,LAB08,maintenance,QL05
+TS0510,Laptop,LAB07,maintenance,QL06
+TS0511,May chieu,LAB02,available,QL07
+TS0512,Kinh hien vi,LAB07,available,QL08
+TS0513,Kinh hien vi,LAB02,available,QL01
+TS0514,Laptop,LAB03,available,QL02
+TS0515,May do,LAB04,available,QL03
+TS0516,Laptop,LAB05,available,QL04
+TS0517,May do,LAB01,available,QL05
+TS0518,Kinh hien vi,LAB03,available,QL06
+TS0519,May do,LAB08,available,QL07
+TS0520,May chieu,LAB08,available,QL08
+TS0521,Kinh hien vi,LAB06,available,QL01
+TS0522,May do,LAB01,available,QL02
+TS0523,May do,LAB07,available,QL03
+TS0524,Laptop,LAB02,available,QL04
+TS0525,May chieu,LAB08,available,QL05
+TS0526,Kinh hien vi,LAB08,maintenance,QL06
+TS0527,May do,LAB03,available,QL07
+TS0528,Laptop,LAB04,available,QL08
+TS0529,May chieu,LAB01,available,QL01
+TS0530,May chieu,LAB02,maintenance,QL02
+TS0531,May chieu,LAB02,available,QL03
+TS0532,Laptop,LAB03,maintenance,QL04
+TS0533,Laptop,LAB05,available,QL05
+TS0534,Laptop,LAB07,available,QL06
+TS0535,Kinh hien vi,LAB06,available,QL07
+TS0536,Kinh hien vi,LAB01,available,QL08
+TS0537,May chieu,LAB04,available,QL01
+TS0538,Laptop,LAB07,available,QL02
+TS0539,May chieu,LAB03,available,QL03
+TS0540,May chieu,LAB04,available,QL04
+TS0541,Laptop,LAB03,available,QL05
+TS0542,Laptop,LAB08,maintenance,QL06
+TS0543,May do,LAB07,available,QL07
+TS0544,May do,LAB07,available,QL08
+TS0545,May do,LAB03,maintenance,QL01
+TS0546,Laptop,LAB03,available,QL02
+TS0547,May do,LAB05,available,QL03
+TS0548,May do,LAB01,maintenance,QL04
+TS0549,Kinh hien vi,LAB03,available,QL05
+TS0550,May do,LAB04,available,QL06
+TS0551,Laptop,LAB06,available,QL07
+TS0552,May chieu,LAB01,maintenance,QL08
+TS0553,Laptop,LAB08,available,QL01
+TS0554,Kinh hien vi,LAB02,available,QL02
+TS0555,Laptop,LAB08,maintenance,QL03
+TS0556,Laptop,LAB02,available,QL04
+TS0557,May do,LAB03,available,QL05
+TS0558,May do,LAB07,maintenance,QL06
+TS0559,Kinh hien vi,LAB07,maintenance,QL07
+TS0560,May do,LAB08,maintenance,QL08
+TS0561,May do,LAB08,available,QL01
+TS0562,Laptop,LAB03,available,QL02
+TS0563,May chieu,LAB02,available,QL03
+TS0564,Laptop,LAB04,maintenance,QL04
+TS0565,Kinh hien vi,LAB07,available,QL05
+TS0566,May chieu,LAB01,available,QL06
+TS0567,May do,LAB03,available,QL07
+TS0568,May chieu,LAB07,maintenance,QL08
+TS0569,Kinh hien vi,LAB04,available,QL01
+TS0570,May do,LAB03,available,QL02
+TS0571,Kinh hien vi,LAB07,available,QL03
+TS0572,Kinh hien vi,LAB01,available,QL04
+TS0573,May do,LAB06,available,QL05
+TS0574,Laptop,LAB01,available,QL06
+TS0575,May do,LAB08,available,QL07
+TS0576,May chieu,LAB02,maintenance,QL08
+TS0577,Laptop,LAB03,available,QL01
+TS0578,May do,LAB04,maintenance,QL02
+TS0579,Kinh hien vi,LAB02,available,QL03
+TS0580,Kinh hien vi,LAB06,available,QL04
+TS0581,May chieu,LAB01,available,QL05
+TS0582,Kinh hien vi,LAB05,available,QL06
+TS0583,Laptop,LAB07,available,QL07
+TS0584,Laptop,LAB04,maintenance,QL08
+TS0585,Laptop,LAB03,available,QL01
+TS0586,Kinh hien vi,LAB01,available,QL02
+TS0587,Laptop,LAB06,available,QL03
+TS0588,Laptop,LAB06,maintenance,QL04
+TS0589,Laptop,LAB02,available,QL05
+TS0590,May do,LAB05,available,QL06
+TS0591,May do,LAB05,available,QL07
+TS0592,Laptop,LAB03,available,QL08
+TS0593,May chieu,LAB02,available,QL01
+TS0594,Kinh hien vi,LAB03,maintenance,QL02
+TS0595,Laptop,LAB03,available,QL03
+TS0596,May do,LAB04,maintenance,QL04
+TS0597,May chieu,LAB04,available,QL05
+TS0598,May chieu,LAB08,available,QL06
+TS0599,Laptop,LAB05,maintenance,QL07
+TS0600,Laptop,LAB06,available,QL08
+TS0601,May do,LAB05,available,QL01
+TS0602,Kinh hien vi,LAB05,maintenance,QL02
+TS0603,May do,LAB05,available,QL03
+TS0604,May chieu,LAB07,available,QL04
+TS0605,Laptop,LAB03,maintenance,QL05
+TS0606,May chieu,LAB05,available,QL06
+TS0607,May chieu,LAB07,available,QL07
+TS0608,Laptop,LAB05,maintenance,QL08
+TS0609,May chieu,LAB02,available,QL01
+TS0610,May do,LAB07,maintenance,QL02
+TS0611,Laptop,LAB06,available,QL03
+TS0612,Laptop,LAB05,maintenance,QL04
+TS0613,May chieu,LAB06,available,QL05
+TS0614,Laptop,LAB07,available,QL06
+TS0615,Kinh hien vi,LAB07,available,QL07
+TS0616,May do,LAB04,available,QL08
+TS0617,May chieu,LAB03,available,QL01
+TS0618,May chieu,LAB08,available,QL02
+TS0619,Laptop,LAB07,available,QL03
+TS0620,Kinh hien vi,LAB05,available,QL04
+TS0621,Kinh hien vi,LAB01,available,QL05
+TS0622,May chieu,LAB03,available,QL06
+TS0623,Kinh hien vi,LAB07,maintenance,QL07
+TS0624,May do,LAB03,available,QL08
+TS0625,May chieu,LAB01,available,QL01
+TS0626,Kinh hien vi,LAB07,maintenance,QL02
+TS0627,May chieu,LAB06,available,QL03
+TS0628,May chieu,LAB05,maintenance,QL04
+TS0629,Laptop,LAB08,maintenance,QL05
+TS0630,May do,LAB01,maintenance,QL06
+TS0631,May do,LAB07,available,QL07
+TS0632,May do,LAB01,maintenance,QL08
+TS0633,May chieu,LAB07,maintenance,QL01
+TS0634,Kinh hien vi,LAB04,maintenance,QL02
+TS0635,May chieu,LAB02,available,QL03
+TS0636,Laptop,LAB01,maintenance,QL04
+TS0637,May chieu,LAB07,maintenance,QL05
+TS0638,Laptop,LAB01,available,QL06
+TS0639,May do,LAB03,available,QL07
+TS0640,May chieu,LAB01,available,QL08
+TS0641,May chieu,LAB03,maintenance,QL01
+TS0642,Kinh hien vi,LAB05,available,QL02
+TS0643,May chieu,LAB03,available,QL03
+TS0644,May chieu,LAB03,available,QL04
+TS0645,Kinh hien vi,LAB04,available,QL05
+TS0646,May chieu,LAB08,available,QL06
+TS0647,May chieu,LAB07,available,QL07
+TS0648,May do,LAB03,maintenance,QL08
+TS0649,May do,LAB02,available,QL01
+TS0650,May chieu,LAB08,available,QL02
+TS0651,May do,LAB02,available,QL03
+TS0652,Laptop,LAB06,available,QL04
+TS0653,Kinh hien vi,LAB05,available,QL05
+TS0654,May chieu,LAB08,available,QL06
+TS0655,Kinh hien vi,LAB03,available,QL07
+TS0656,Laptop,LAB04,available,QL08
+TS0657,May do,LAB02,available,QL01
+TS0658,May chieu,LAB07,maintenance,QL02
+TS0659,May chieu,LAB03,available,QL03
+TS0660,May chieu,LAB02,available,QL04
+TS0661,May do,LAB02,available,QL05
+TS0662,Kinh hien vi,LAB08,available,QL06
+TS0663,Kinh hien vi,LAB01,maintenance,QL07
+TS0664,May do,LAB06,available,QL08
+TS0665,May do,LAB01,available,QL01
+TS0666,Kinh hien vi,LAB03,available,QL02
+TS0667,May chieu,LAB06,available,QL03
+TS0668,May do,LAB08,available,QL04
+TS0669,May chieu,LAB07,available,QL05
+TS0670,Kinh hien vi,LAB06,available,QL06
+TS0671,May chieu,LAB01,maintenance,QL07
+TS0672,May chieu,LAB05,available,QL08
+TS0673,Laptop,LAB02,available,QL01
+TS0674,Kinh hien vi,LAB06,maintenance,QL02
+TS0675,Kinh hien vi,LAB07,available,QL03
+TS0676,May chieu,LAB06,maintenance,QL04
+TS0677,Kinh hien vi,LAB06,maintenance,QL05
+TS0678,Laptop,LAB01,available,QL06
+TS0679,Kinh hien vi,LAB06,available,QL07
+TS0680,Kinh hien vi,LAB02,available,QL08
+TS0681,Laptop,LAB04,available,QL01
+TS0682,Laptop,LAB06,available,QL02
+TS0683,Laptop,LAB05,maintenance,QL03
+TS0684,Laptop,LAB04,available,QL04
+TS0685,Laptop,LAB06,maintenance,QL05
+TS0686,May chieu,LAB02,available,QL06
+TS0687,Laptop,LAB01,available,QL07
+TS0688,Kinh hien vi,LAB05,available,QL08
+TS0689,Kinh hien vi,LAB07,available,QL01
+TS0690,Kinh hien vi,LAB02,available,QL02
+TS0691,May chieu,LAB06,maintenance,QL03
+TS0692,May do,LAB03,available,QL04
+TS0693,Laptop,LAB03,available,QL05
+TS0694,Kinh hien vi,LAB01,maintenance,QL06
+TS0695,May do,LAB02,maintenance,QL07
+TS0696,Laptop,LAB05,maintenance,QL08
+TS0697,Kinh hien vi,LAB04,available,QL01
+TS0698,Kinh hien vi,LAB03,available,QL02
+TS0699,May chieu,LAB04,available,QL03
+TS0700,May chieu,LAB08,maintenance,QL04
+TS0701,Kinh hien vi,LAB02,available,QL05
+TS0702,Kinh hien vi,LAB05,available,QL06
+TS0703,Kinh hien vi,LAB08,available,QL07
+TS0704,Kinh hien vi,LAB01,available,QL08
+TS0705,Kinh hien vi,LAB01,maintenance,QL01
+TS0706,May chieu,LAB06,available,QL02
+TS0707,Kinh hien vi,LAB07,maintenance,QL03
+TS0708,May do,LAB06,available,QL04
+TS0709,Kinh hien vi,LAB06,available,QL05
+TS0710,Laptop,LAB07,maintenance,QL06
+TS0711,May do,LAB05,available,QL07
+TS0712,Kinh hien vi,LAB07,available,QL08
+TS0713,May do,LAB06,available,QL01
+TS0714,Kinh hien vi,LAB01,available,QL02
+TS0715,Kinh hien vi,LAB03,available,QL03
+TS0716,May chieu,LAB02,maintenance,QL04
+TS0717,Kinh hien vi,LAB04,available,QL05
+TS0718,Laptop,LAB08,maintenance,QL06
+TS0719,Laptop,LAB05,available,QL07
+TS0720,Laptop,LAB08,available,QL08
+TS0721,May chieu,LAB08,available,QL01
+TS0722,May chieu,LAB04,maintenance,QL02
+TS0723,May chieu,LAB02,maintenance,QL03
+TS0724,Laptop,LAB05,maintenance,QL04
+TS0725,Kinh hien vi,LAB02,maintenance,QL05
+TS0726,May chieu,LAB02,available,QL06
+TS0727,Kinh hien vi,LAB01,available,QL07
+TS0728,Kinh hien vi,LAB07,available,QL08
+TS0729,Laptop,LAB05,available,QL01
+TS0730,Kinh hien vi,LAB05,maintenance,QL02
+TS0731,May chieu,LAB02,maintenance,QL03
+TS0732,Laptop,LAB08,available,QL04
+TS0733,May chieu,LAB08,maintenance,QL05
+TS0734,Laptop,LAB08,available,QL06
+TS0735,Kinh hien vi,LAB07,available,QL07
+TS0736,Kinh hien vi,LAB02,available,QL08
+TS0737,May do,LAB01,available,QL01
+TS0738,Kinh hien vi,LAB06,available,QL02
+TS0739,Kinh hien vi,LAB01,available,QL03
+TS0740,Kinh hien vi,LAB08,maintenance,QL04
+TS0741,May chieu,LAB02,available,QL05
+TS0742,May chieu,LAB08,maintenance,QL06
+TS0743,Kinh hien vi,LAB07,maintenance,QL07
+TS0744,Laptop,LAB08,maintenance,QL08
+TS0745,May chieu,LAB06,available,QL01
+TS0746,May chieu,LAB06,available,QL02
+TS0747,May chieu,LAB01,maintenance,QL03
+TS0748,Kinh hien vi,LAB06,available,QL04
+TS0749,May do,LAB07,available,QL05
+TS0750,Laptop,LAB08,maintenance,QL06
+TS0751,Kinh hien vi,LAB04,available,QL07
+TS0752,May chieu,LAB03,available,QL08
+TS0753,Kinh hien vi,LAB08,available,QL01
+TS0754,May chieu,LAB08,available,QL02
+TS0755,May do,LAB07,maintenance,QL03
+TS0756,Kinh hien vi,LAB01,available,QL04
+TS0757,May do,LAB01,available,QL05
+TS0758,Laptop,LAB08,available,QL06
+TS0759,May do,LAB01,available,QL07
+TS0760,Kinh hien vi,LAB08,available,QL08
+TS0761,Laptop,LAB06,maintenance,QL01
+TS0762,Laptop,LAB08,available,QL02
+TS0763,May chieu,LAB06,maintenance,QL03
+TS0764,Kinh hien vi,LAB06,available,QL04
+TS0765,Laptop,LAB01,available,QL05
+TS0766,May chieu,LAB03,maintenance,QL06
+TS0767,May do,LAB04,available,QL07
+TS0768,May chieu,LAB02,available,QL08
+TS0769,Kinh hien vi,LAB06,available,QL01
+TS0770,Kinh hien vi,LAB04,available,QL02
+TS0771,Laptop,LAB02,available,QL03
+TS0772,May do,LAB08,maintenance,QL04
+TS0773,May chieu,LAB04,available,QL05
+TS0774,May chieu,LAB08,maintenance,QL06
+TS0775,Kinh hien vi,LAB08,available,QL07
+TS0776,Kinh hien vi,LAB08,available,QL08
+TS0777,May do,LAB04,available,QL01
+TS0778,May do,LAB05,available,QL02
+TS0779,May do,LAB08,available,QL03
+TS0780,Laptop,LAB04,available,QL04
+TS0781,May chieu,LAB05,available,QL05
+TS0782,Laptop,LAB05,available,QL06
+TS0783,Laptop,LAB07,available,QL07
+TS0784,May do,LAB03,available,QL08
+TS0785,May do,LAB02,available,QL01
+TS0786,May do,LAB04,available,QL02
+TS0787,Laptop,LAB04,maintenance,QL03
+TS0788,Laptop,LAB05,maintenance,QL04
+TS0789,Kinh hien vi,LAB08,available,QL05
+TS0790,Kinh hien vi,LAB02,available,QL06
+TS0791,May chieu,LAB07,available,QL07
+TS0792,May chieu,LAB02,available,QL08
+TS0793,Kinh hien vi,LAB03,available,QL01
+TS0794,Kinh hien vi,LAB03,available,QL02
+TS0795,Kinh hien vi,LAB02,available,QL03
+TS0796,May chieu,LAB03,available,QL04
+TS0797,Kinh hien vi,LAB04,available,QL05
+TS0798,Laptop,LAB03,available,QL06
+TS0799,Laptop,LAB01,maintenance,QL07
+TS0800,Kinh hien vi,LAB03,maintenance,QL08
+TS0801,May chieu,LAB06,maintenance,QL01
+TS0802,Kinh hien vi,LAB07,available,QL02
+TS0803,Kinh hien vi,LAB06,available,QL03
+TS0804,May do,LAB01,available,QL04
+TS0805,Laptop,LAB08,available,QL05
+TS0806,Kinh hien vi,LAB07,available,QL06
+TS0807,Kinh hien vi,LAB06,available,QL07
+TS0808,May do,LAB03,available,QL08
+TS0809,Kinh hien vi,LAB04,available,QL01
+TS0810,May do,LAB03,available,QL02
+TS0811,Kinh hien vi,LAB05,maintenance,QL03
+TS0812,Laptop,LAB03,available,QL04
+TS0813,May do,LAB05,available,QL05
+TS0814,Laptop,LAB06,maintenance,QL06
+TS0815,Laptop,LAB07,available,QL07
+TS0816,May do,LAB03,available,QL08
+TS0817,Kinh hien vi,LAB06,available,QL01
+TS0818,Kinh hien vi,LAB05,maintenance,QL02
+TS0819,May do,LAB05,available,QL03
+TS0820,May chieu,LAB05,available,QL04
+TS0821,Kinh hien vi,LAB02,maintenance,QL05
+TS0822,Kinh hien vi,LAB06,maintenance,QL06
+TS0823,May do,LAB03,maintenance,QL07
+TS0824,Laptop,LAB08,available,QL08
+TS0825,May do,LAB07,available,QL01
+TS0826,May do,LAB08,available,QL02
+TS0827,Laptop,LAB04,available,QL03
+TS0828,Kinh hien vi,LAB03,available,QL04
+TS0829,Laptop,LAB06,available,QL05
+TS0830,May chieu,LAB01,available,QL06
+TS0831,Laptop,LAB04,maintenance,QL07
+TS0832,May chieu,LAB07,available,QL08
+TS0833,May do,LAB06,available,QL01
+TS0834,May do,LAB06,available,QL02
+TS0835,Kinh hien vi,LAB04,available,QL03
+TS0836,Laptop,LAB08,available,QL04
+TS0837,Laptop,LAB01,maintenance,QL05
+TS0838,Laptop,LAB07,available,QL06
+TS0839,May chieu,LAB08,available,QL07
+TS0840,May do,LAB07,available,QL08
+TS0841,Kinh hien vi,LAB06,available,QL01
+TS0842,May chieu,LAB05,available,QL02
+TS0843,May chieu,LAB01,available,QL03
+TS0844,May do,LAB02,available,QL04
+TS0845,Kinh hien vi,LAB02,available,QL05
+TS0846,May do,LAB07,available,QL06
+TS0847,Kinh hien vi,LAB03,available,QL07
+TS0848,Kinh hien vi,LAB02,available,QL08
+TS0849,May do,LAB02,available,QL01
+TS0850,Kinh hien vi,LAB08,available,QL02
+TS0851,May chieu,LAB06,maintenance,QL03
+TS0852,May do,LAB07,available,QL04
+TS0853,Kinh hien vi,LAB02,maintenance,QL05
+TS0854,Kinh hien vi,LAB04,maintenance,QL06
+TS0855,May do,LAB03,maintenance,QL07
+TS0856,Laptop,LAB08,available,QL08
+TS0857,Laptop,LAB02,available,QL01
+TS0858,Laptop,LAB08,available,QL02
+TS0859,May chieu,LAB01,available,QL03
+TS0860,Laptop,LAB02,available,QL04
+TS0861,May chieu,LAB08,available,QL05
+TS0862,Kinh hien vi,LAB05,available,QL06
+TS0863,May chieu,LAB04,available,QL07
+TS0864,May chieu,LAB02,available,QL08
+TS0865,May chieu,LAB07,maintenance,QL01
+TS0866,Laptop,LAB04,available,QL02
+TS0867,May do,LAB04,available,QL03
+TS0868,Kinh hien vi,LAB07,maintenance,QL04
+TS0869,May chieu,LAB01,available,QL05
+TS0870,May chieu,LAB04,available,QL06
+TS0871,Kinh hien vi,LAB05,maintenance,QL07
+TS0872,May chieu,LAB05,available,QL08
+TS0873,Kinh hien vi,LAB05,available,QL01
+TS0874,May chieu,LAB04,available,QL02
+TS0875,May do,LAB08,available,QL03
+TS0876,May do,LAB07,maintenance,QL04
+TS0877,May chieu,LAB04,available,QL05
+TS0878,Kinh hien vi,LAB05,available,QL06
+TS0879,Laptop,LAB02,available,QL07
+TS0880,May do,LAB04,available,QL08
+TS0881,May chieu,LAB03,available,QL01
+TS0882,Kinh hien vi,LAB05,available,QL02
+TS0883,Kinh hien vi,LAB02,available,QL03
+TS0884,May do,LAB03,available,QL04
+TS0885,May chieu,LAB08,available,QL05
+TS0886,May chieu,LAB05,available,QL06
+TS0887,May do,LAB02,available,QL07
+TS0888,May do,LAB07,available,QL08
+TS0889,Kinh hien vi,LAB02,available,QL01
+TS0890,May chieu,LAB03,available,QL02
+TS0891,Kinh hien vi,LAB06,maintenance,QL03
+TS0892,May chieu,LAB06,available,QL04
+TS0893,May chieu,LAB05,available,QL05
+TS0894,May do,LAB07,available,QL06
+TS0895,Laptop,LAB02,available,QL07
+TS0896,Laptop,LAB03,available,QL08
+TS0897,May chieu,LAB03,available,QL01
+TS0898,May chieu,LAB04,available,QL02
+TS0899,May chieu,LAB07,available,QL03
+TS0900,May chieu,LAB08,available,QL04
+TS0901,May chieu,LAB08,available,QL05
+TS0902,Laptop,LAB07,available,QL06
+TS0903,Laptop,LAB05,available,QL07
+TS0904,May do,LAB08,maintenance,QL08
+TS0905,May chieu,LAB05,maintenance,QL01
+TS0906,May chieu,LAB03,available,QL02
+TS0907,Kinh hien vi,LAB06,maintenance,QL03
+TS0908,Laptop,LAB01,available,QL04
+TS0909,May chieu,LAB02,maintenance,QL05
+TS0910,Kinh hien vi,LAB01,available,QL06
+TS0911,May do,LAB07,maintenance,QL07
+TS0912,Kinh hien vi,LAB06,available,QL08
+TS0913,Kinh hien vi,LAB04,maintenance,QL01
+TS0914,May chieu,LAB05,available,QL02
+TS0915,Laptop,LAB03,available,QL03
+TS0916,May do,LAB02,maintenance,QL04
+TS0917,May chieu,LAB01,available,QL05
+TS0918,May chieu,LAB04,maintenance,QL06
+TS0919,May chieu,LAB06,available,QL07
+TS0920,Kinh hien vi,LAB02,maintenance,QL08
+TS0921,Laptop,LAB05,available,QL01
+TS0922,Laptop,LAB08,available,QL02
+TS0923,Laptop,LAB04,available,QL03
+TS0924,Kinh hien vi,LAB01,available,QL04
+TS0925,May chieu,LAB02,available,QL05
+TS0926,May do,LAB03,available,QL06
+TS0927,May do,LAB05,maintenance,QL07
+TS0928,May do,LAB02,maintenance,QL08
+TS0929,May chieu,LAB01,available,QL01
+TS0930,May chieu,LAB05,available,QL02
+TS0931,Kinh hien vi,LAB03,maintenance,QL03
+TS0932,Kinh hien vi,LAB06,available,QL04
+TS0933,May do,LAB03,maintenance,QL05
+TS0934,Kinh hien vi,LAB01,maintenance,QL06
+TS0935,Kinh hien vi,LAB04,available,QL07
+TS0936,Laptop,LAB08,available,QL08
+TS0937,Laptop,LAB05,available,QL01
+TS0938,Kinh hien vi,LAB04,maintenance,QL02
+TS0939,Laptop,LAB08,available,QL03
+TS0940,Laptop,LAB07,maintenance,QL04
+TS0941,May do,LAB06,available,QL05
+TS0942,Laptop,LAB07,available,QL06
+TS0943,Laptop,LAB01,available,QL07
+TS0944,Laptop,LAB01,available,QL08
+TS0945,Kinh hien vi,LAB03,available,QL01
+TS0946,May chieu,LAB08,available,QL02
+TS0947,May do,LAB01,available,QL03
+TS0948,Kinh hien vi,LAB01,available,QL04
+TS0949,May chieu,LAB08,available,QL05
+TS0950,May chieu,LAB05,maintenance,QL06
+TS0951,May chieu,LAB02,available,QL07
+TS0952,Laptop,LAB01,maintenance,QL08
+TS0953,Laptop,LAB01,available,QL01
+TS0954,May do,LAB03,available,QL02
+TS0955,May do,LAB01,available,QL03
+TS0956,Kinh hien vi,LAB05,available,QL04
+TS0957,May chieu,LAB02,available,QL05
+TS0958,May do,LAB08,available,QL06
+TS0959,May do,LAB08,maintenance,QL07
+TS0960,May do,LAB01,maintenance,QL08
+TS0961,Kinh hien vi,LAB06,available,QL01
+TS0962,May do,LAB02,available,QL02
+TS0963,Laptop,LAB02,available,QL03
+TS0964,Kinh hien vi,LAB04,available,QL04
+TS0965,May chieu,LAB07,available,QL05
+TS0966,Laptop,LAB02,available,QL06
+TS0967,Laptop,LAB03,maintenance,QL07
+TS0968,Laptop,LAB07,available,QL08
+TS0969,May chieu,LAB02,available,QL01
+TS0970,Laptop,LAB06,available,QL02
+TS0971,May do,LAB03,maintenance,QL03
+TS0972,May do,LAB06,available,QL04
+TS0973,May chieu,LAB01,available,QL05
+TS0974,Kinh hien vi,LAB07,available,QL06
+TS0975,May chieu,LAB07,available,QL07
+TS0976,May do,LAB07,available,QL08
+TS0977,May do,LAB05,maintenance,QL01
+TS0978,Laptop,LAB04,maintenance,QL02
+TS0979,Laptop,LAB02,available,QL03
+TS0980,May chieu,LAB03,available,QL04
+TS0981,May do,LAB03,available,QL05
+TS0982,May do,LAB03,available,QL06
+TS0983,Laptop,LAB07,maintenance,QL07
+TS0984,May do,LAB04,maintenance,QL08
+TS0985,May do,LAB06,available,QL01
+TS0986,Laptop,LAB01,available,QL02
+TS0987,Kinh hien vi,LAB03,available,QL03
+TS0988,Kinh hien vi,LAB03,available,QL04
+TS0989,Kinh hien vi,LAB04,available,QL05
+TS0990,May do,LAB06,available,QL06
+TS0991,May chieu,LAB03,available,QL07
+TS0992,Laptop,LAB04,maintenance,QL08
+TS0993,Kinh hien vi,LAB08,maintenance,QL01
+TS0994,May chieu,LAB02,maintenance,QL02
+TS0995,Kinh hien vi,LAB04,available,QL03
+TS0996,Kinh hien vi,LAB06,available,QL04
+TS0997,Laptop,LAB02,available,QL05
+TS0998,Laptop,LAB07,maintenance,QL06
+TS0999,May chieu,LAB03,maintenance,QL07
+TS1000,Kinh hien vi,LAB05,available,QL08
+TS1001,Laptop,LAB06,available,QL01
+TS1002,May chieu,LAB03,available,QL02
+TS1003,May chieu,LAB02,available,QL03
+TS1004,May do,LAB02,maintenance,QL04
+TS1005,Laptop,LAB07,maintenance,QL05
+TS1006,Kinh hien vi,LAB05,available,QL06
+TS1007,Kinh hien vi,LAB05,maintenance,QL07
+TS1008,Laptop,LAB06,available,QL08
+TS1009,Laptop,LAB04,available,QL01
+TS1010,Laptop,LAB04,maintenance,QL02
+TS1011,Kinh hien vi,LAB04,maintenance,QL03
+TS1012,Kinh hien vi,LAB02,maintenance,QL04
+TS1013,Laptop,LAB01,available,QL05
+TS1014,Laptop,LAB02,available,QL06
+TS1015,May chieu,LAB05,maintenance,QL07
+TS1016,May do,LAB01,available,QL08
+TS1017,Laptop,LAB05,maintenance,QL01
+TS1018,Laptop,LAB01,available,QL02
+TS1019,May do,LAB06,maintenance,QL03
+TS1020,Laptop,LAB02,maintenance,QL04
+TS1021,Laptop,LAB07,available,QL05
+TS1022,May do,LAB01,available,QL06
+TS1023,May do,LAB05,available,QL07
+TS1024,Kinh hien vi,LAB03,available,QL08
+TS1025,May do,LAB05,available,QL01
+TS1026,May chieu,LAB07,available,QL02
+TS1027,Laptop,LAB06,available,QL03
+TS1028,Kinh hien vi,LAB08,available,QL04
+TS1029,Laptop,LAB06,available,QL05
+TS1030,May do,LAB07,available,QL06
+TS1031,May chieu,LAB03,maintenance,QL07
+TS1032,Laptop,LAB01,available,QL08
+TS1033,Laptop,LAB01,maintenance,QL01
+TS1034,May chieu,LAB06,available,QL02
+TS1035,Laptop,LAB08,available,QL03
+TS1036,Laptop,LAB02,available,QL04
+TS1037,May do,LAB08,maintenance,QL05
+TS1038,Laptop,LAB01,available,QL06
+TS1039,May chieu,LAB03,available,QL07
+TS1040,Laptop,LAB08,available,QL08
+TS1041,May do,LAB05,maintenance,QL01
+TS1042,Kinh hien vi,LAB05,maintenance,QL02
+TS1043,Laptop,LAB05,available,QL03
+TS1044,May do,LAB04,maintenance,QL04
+TS1045,Laptop,LAB04,available,QL05
+TS1046,May do,LAB01,available,QL06
+TS1047,May do,LAB07,available,QL07
+TS1048,Kinh hien vi,LAB01,maintenance,QL08
+TS1049,Laptop,LAB07,maintenance,QL01
+TS1050,Kinh hien vi,LAB04,available,QL02
+TS1051,Laptop,LAB07,available,QL03
+TS1052,Laptop,LAB04,available,QL04
+TS1053,Kinh hien vi,LAB07,maintenance,QL05
+TS1054,Kinh hien vi,LAB07,maintenance,QL06
+TS1055,May chieu,LAB06,maintenance,QL07
+TS1056,Laptop,LAB08,maintenance,QL08
+TS1057,Kinh hien vi,LAB07,available,QL01
+TS1058,May do,LAB03,available,QL02
+TS1059,Laptop,LAB08,available,QL03
+TS1060,May do,LAB06,available,QL04
+TS1061,Kinh hien vi,LAB06,maintenance,QL05
+TS1062,Laptop,LAB01,available,QL06
+TS1063,May do,LAB01,available,QL07
+TS1064,Kinh hien vi,LAB06,available,QL08
+TS1065,May do,LAB06,available,QL01
+TS1066,May chieu,LAB06,available,QL02
+TS1067,May chieu,LAB08,available,QL03
+TS1068,May do,LAB05,available,QL04
+TS1069,Laptop,LAB06,available,QL05
+TS1070,Kinh hien vi,LAB04,maintenance,QL06
+TS1071,Laptop,LAB06,maintenance,QL07
+TS1072,May chieu,LAB05,maintenance,QL08
+TS1073,Laptop,LAB01,available,QL01
+TS1074,Kinh hien vi,LAB01,available,QL02
+TS1075,Kinh hien vi,LAB02,available,QL03
+TS1076,May do,LAB01,maintenance,QL04
+TS1077,Kinh hien vi,LAB07,maintenance,QL05
+TS1078,Laptop,LAB04,available,QL06
+TS1079,May do,LAB05,available,QL07
+TS1080,Kinh hien vi,LAB07,available,QL08
+TS1081,May chieu,LAB06,maintenance,QL01
+TS1082,May chieu,LAB03,available,QL02
+TS1083,May do,LAB01,available,QL03
+TS1084,Laptop,LAB07,maintenance,QL04
+TS1085,Laptop,LAB07,available,QL05
+TS1086,May chieu,LAB06,available,QL06
+TS1087,Kinh hien vi,LAB03,available,QL07
+TS1088,Kinh hien vi,LAB02,maintenance,QL08
+TS1089,May chieu,LAB01,available,QL01
+TS1090,May do,LAB07,maintenance,QL02
+TS1091,May chieu,LAB06,available,QL03
+TS1092,May chieu,LAB05,maintenance,QL04
+TS1093,May do,LAB04,available,QL05
+TS1094,May chieu,LAB06,maintenance,QL06
+TS1095,May do,LAB05,available,QL07
+TS1096,May chieu,LAB06,available,QL08
+TS1097,May chieu,LAB01,maintenance,QL01
+TS1098,May do,LAB05,maintenance,QL02
+TS1099,May chieu,LAB01,available,QL03
+TS1100,May do,LAB08,available,QL04
+TS1101,May chieu,LAB02,available,QL05
+TS1102,Laptop,LAB08,maintenance,QL06
+TS1103,Kinh hien vi,LAB08,available,QL07
+TS1104,Laptop,LAB05,available,QL08
+TS1105,Kinh hien vi,LAB02,maintenance,QL01
+TS1106,Kinh hien vi,LAB08,maintenance,QL02
+TS1107,Kinh hien vi,LAB06,maintenance,QL03
+TS1108,May do,LAB03,maintenance,QL04
+TS1109,Kinh hien vi,LAB04,maintenance,QL05
+TS1110,Kinh hien vi,LAB04,maintenance,QL06
+TS1111,May do,LAB03,available,QL07
+TS1112,May do,LAB02,available,QL08
+TS1113,Kinh hien vi,LAB02,maintenance,QL01
+TS1114,Laptop,LAB08,maintenance,QL02
+TS1115,Laptop,LAB03,available,QL03
+TS1116,May chieu,LAB06,available,QL04
+TS1117,Laptop,LAB07,available,QL05
+TS1118,Laptop,LAB05,available,QL06
+TS1119,May chieu,LAB02,available,QL07
+TS1120,Kinh hien vi,LAB04,maintenance,QL08
+TS1121,Kinh hien vi,LAB07,available,QL01
+TS1122,Kinh hien vi,LAB07,available,QL02
+TS1123,Laptop,LAB06,available,QL03
+TS1124,Kinh hien vi,LAB06,maintenance,QL04
+TS1125,May chieu,LAB05,maintenance,QL05
+TS1126,May do,LAB03,available,QL06
+TS1127,May chieu,LAB02,available,QL07
+TS1128,May do,LAB06,maintenance,QL08
+TS1129,May chieu,LAB07,available,QL01
+TS1130,Kinh hien vi,LAB01,available,QL02
+TS1131,Laptop,LAB04,available,QL03
+TS1132,May do,LAB05,maintenance,QL04
+TS1133,May do,LAB07,maintenance,QL05
+TS1134,May chieu,LAB04,available,QL06
+TS1135,May chieu,LAB01,available,QL07
+TS1136,May chieu,LAB05,available,QL08
+TS1137,May chieu,LAB04,maintenance,QL01
+TS1138,Kinh hien vi,LAB07,available,QL02
+TS1139,Kinh hien vi,LAB03,available,QL03
+TS1140,Laptop,LAB02,available,QL04
+TS1141,Laptop,LAB07,maintenance,QL05
+TS1142,Kinh hien vi,LAB02,maintenance,QL06
+TS1143,May chieu,LAB02,available,QL07
+TS1144,Laptop,LAB01,available,QL08
+TS1145,May do,LAB05,maintenance,QL01
+TS1146,Laptop,LAB01,available,QL02
+TS1147,Kinh hien vi,LAB02,available,QL03
+TS1148,May do,LAB04,available,QL04
+TS1149,May do,LAB05,available,QL05
+TS1150,Laptop,LAB01,available,QL06
+TS1151,Laptop,LAB06,available,QL07
+TS1152,Kinh hien vi,LAB05,available,QL08
+TS1153,May chieu,LAB01,available,QL01
+TS1154,Laptop,LAB07,available,QL02
+TS1155,May chieu,LAB08,maintenance,QL03
+TS1156,May do,LAB02,maintenance,QL04
+TS1157,Kinh hien vi,LAB06,available,QL05
+TS1158,Laptop,LAB05,available,QL06
+TS1159,May do,LAB01,available,QL07
+TS1160,Kinh hien vi,LAB05,available,QL08
+TS1161,Laptop,LAB03,available,QL01
+TS1162,Laptop,LAB08,maintenance,QL02
+TS1163,Kinh hien vi,LAB01,available,QL03
+TS1164,Kinh hien vi,LAB05,available,QL04
+TS1165,May do,LAB01,available,QL05
+TS1166,May do,LAB01,available,QL06
+TS1167,May chieu,LAB08,maintenance,QL07
+TS1168,Laptop,LAB02,maintenance,QL08
+TS1169,Laptop,LAB03,available,QL01
+TS1170,Laptop,LAB06,available,QL02
+TS1171,May chieu,LAB05,maintenance,QL03
+TS1172,May chieu,LAB05,available,QL04
+TS1173,May do,LAB07,available,QL05
+TS1174,Laptop,LAB07,maintenance,QL06
+TS1175,Kinh hien vi,LAB02,maintenance,QL07
+TS1176,May chieu,LAB06,maintenance,QL08
+TS1177,May chieu,LAB01,available,QL01
+TS1178,Laptop,LAB08,available,QL02
+TS1179,Laptop,LAB08,maintenance,QL03
+TS1180,Kinh hien vi,LAB02,available,QL04
+TS1181,Laptop,LAB06,available,QL05
+TS1182,May chieu,LAB06,maintenance,QL06
+TS1183,May chieu,LAB06,maintenance,QL07
+TS1184,Kinh hien vi,LAB07,available,QL08
+TS1185,Kinh hien vi,LAB08,available,QL01
+TS1186,Kinh hien vi,LAB02,available,QL02
+TS1187,May do,LAB08,maintenance,QL03
+TS1188,Kinh hien vi,LAB04,maintenance,QL04
+TS1189,Laptop,LAB03,maintenance,QL05
+TS1190,May chieu,LAB04,available,QL06
+TS1191,May chieu,LAB07,maintenance,QL07
+TS1192,May chieu,LAB01,available,QL08
+TS1193,Laptop,LAB02,available,QL01
+TS1194,May chieu,LAB02,maintenance,QL02
+TS1195,May do,LAB05,available,QL03
+TS1196,Kinh hien vi,LAB08,available,QL04
+TS1197,May do,LAB01,available,QL05
+TS1198,May do,LAB08,available,QL06
+TS1199,May chieu,LAB04,available,QL07
+TS1200,Laptop,LAB01,available,QL08
+TS1201,May do,LAB08,available,QL01
+TS1202,May do,LAB08,available,QL02
+TS1203,Kinh hien vi,LAB04,maintenance,QL03
+TS1204,May do,LAB07,maintenance,QL04
+TS1205,May chieu,LAB08,available,QL05
+TS1206,May do,LAB07,available,QL06
+TS1207,May do,LAB08,available,QL07
+TS1208,Kinh hien vi,LAB08,available,QL08
+TS1209,Kinh hien vi,LAB05,available,QL01
+TS1210,Laptop,LAB06,available,QL02
+TS1211,May chieu,LAB04,maintenance,QL03
+TS1212,May do,LAB03,available,QL04
+TS1213,Laptop,LAB02,available,QL05
+TS1214,Laptop,LAB08,available,QL06
+TS1215,Laptop,LAB06,available,QL07
+TS1216,Kinh hien vi,LAB08,available,QL08
+TS1217,May chieu,LAB07,maintenance,QL01
+TS1218,May do,LAB02,available,QL02
+TS1219,Kinh hien vi,LAB01,maintenance,QL03
+TS1220,May do,LAB05,maintenance,QL04
+TS1221,May do,LAB04,available,QL05
+TS1222,Kinh hien vi,LAB01,available,QL06
+TS1223,Kinh hien vi,LAB02,maintenance,QL07
+TS1224,May chieu,LAB04,available,QL08
+TS1225,May do,LAB05,available,QL01
+TS1226,May do,LAB02,available,QL02
+TS1227,Laptop,LAB03,available,QL03
+TS1228,May chieu,LAB03,available,QL04
+TS1229,May do,LAB08,available,QL05
+TS1230,Laptop,LAB02,available,QL06
+TS1231,May chieu,LAB05,available,QL07
+TS1232,May chieu,LAB06,available,QL08
+TS1233,May do,LAB03,maintenance,QL01
+TS1234,May do,LAB06,maintenance,QL02
+TS1235,May chieu,LAB01,maintenance,QL03
+TS1236,Laptop,LAB08,available,QL04
+TS1237,May chieu,LAB03,available,QL05
+TS1238,Kinh hien vi,LAB02,available,QL06
+TS1239,Kinh hien vi,LAB05,maintenance,QL07
+TS1240,May chieu,LAB01,maintenance,QL08
+TS1241,Laptop,LAB03,maintenance,QL01
+TS1242,May do,LAB03,available,QL02
+TS1243,May do,LAB05,available,QL03
+TS1244,May chieu,LAB06,available,QL04
+TS1245,Kinh hien vi,LAB05,available,QL05
+TS1246,Kinh hien vi,LAB05,available,QL06
+TS1247,Kinh hien vi,LAB04,available,QL07
+TS1248,May do,LAB01,available,QL08
+TS1249,Kinh hien vi,LAB02,available,QL01
+TS1250,Kinh hien vi,LAB04,available,QL02
+TS1251,Laptop,LAB05,available,QL03
+TS1252,Kinh hien vi,LAB07,available,QL04
+TS1253,May do,LAB04,maintenance,QL05
+TS1254,May do,LAB04,maintenance,QL06
+TS1255,May do,LAB04,available,QL07
+TS1256,May chieu,LAB05,maintenance,QL08
+TS1257,Kinh hien vi,LAB01,available,QL01
+TS1258,May do,LAB03,maintenance,QL02
+TS1259,May do,LAB03,available,QL03
+TS1260,Kinh hien vi,LAB01,available,QL04
+TS1261,May do,LAB01,available,QL05
+TS1262,May chieu,LAB06,available,QL06
+TS1263,May do,LAB01,available,QL07
+TS1264,Kinh hien vi,LAB01,maintenance,QL08
+TS1265,Kinh hien vi,LAB06,maintenance,QL01
+TS1266,Kinh hien vi,LAB08,maintenance,QL02
+TS1267,Laptop,LAB05,available,QL03
+TS1268,Kinh hien vi,LAB04,available,QL04
+TS1269,May do,LAB01,maintenance,QL05
+TS1270,Kinh hien vi,LAB02,available,QL06
+TS1271,Kinh hien vi,LAB05,available,QL07
+TS1272,May do,LAB03,available,QL08
+TS1273,May chieu,LAB07,available,QL01
+TS1274,May do,LAB07,available,QL02
+TS1275,May chieu,LAB01,available,QL03
+TS1276,May chieu,LAB02,available,QL04
+TS1277,Kinh hien vi,LAB01,available,QL05
+TS1278,Laptop,LAB05,available,QL06
+TS1279,Laptop,LAB07,available,QL07
+TS1280,Kinh hien vi,LAB03,available,QL08
+TS1281,Laptop,LAB08,available,QL01
+TS1282,Kinh hien vi,LAB04,available,QL02
+TS1283,May chieu,LAB02,available,QL03
+TS1284,Kinh hien vi,LAB02,available,QL04
+TS1285,Kinh hien vi,LAB01,maintenance,QL05
+TS1286,May chieu,LAB01,available,QL06
+TS1287,Laptop,LAB04,available,QL07
+TS1288,Laptop,LAB02,available,QL08
+TS1289,Kinh hien vi,LAB06,available,QL01
+TS1290,Kinh hien vi,LAB06,maintenance,QL02
+TS1291,May chieu,LAB02,maintenance,QL03
+TS1292,Laptop,LAB07,available,QL04
+TS1293,May chieu,LAB04,available,QL05
+TS1294,Laptop,LAB07,maintenance,QL06
+TS1295,Kinh hien vi,LAB04,available,QL07
+TS1296,Kinh hien vi,LAB05,available,QL08
+TS1297,May chieu,LAB06,maintenance,QL01
+TS1298,May do,LAB08,available,QL02
+TS1299,Kinh hien vi,LAB01,available,QL03
+TS1300,May chieu,LAB03,available,QL04
+TS1301,Laptop,LAB04,maintenance,QL05
+TS1302,Laptop,LAB05,available,QL06
+TS1303,May do,LAB04,available,QL07
+TS1304,Kinh hien vi,LAB01,available,QL08
+TS1305,May chieu,LAB04,maintenance,QL01
+TS1306,May do,LAB07,maintenance,QL02
+TS1307,May do,LAB04,maintenance,QL03
+TS1308,May chieu,LAB08,maintenance,QL04
+TS1309,May chieu,LAB05,maintenance,QL05
+TS1310,Laptop,LAB08,available,QL06
+TS1311,Laptop,LAB04,available,QL07
+TS1312,May do,LAB01,available,QL08
+TS1313,May chieu,LAB05,available,QL01
+TS1314,May chieu,LAB06,available,QL02
+TS1315,May chieu,LAB03,maintenance,QL03
+TS1316,Kinh hien vi,LAB05,available,QL04
+TS1317,May chieu,LAB07,maintenance,QL05
+TS1318,May chieu,LAB08,available,QL06
+TS1319,May do,LAB05,available,QL07
+TS1320,Laptop,LAB01,available,QL08
+TS1321,May do,LAB04,available,QL01
+TS1322,Laptop,LAB07,available,QL02
+TS1323,Kinh hien vi,LAB05,available,QL03
+TS1324,May chieu,LAB05,available,QL04
+TS1325,May do,LAB04,available,QL05
+TS1326,Kinh hien vi,LAB04,maintenance,QL06
+TS1327,Laptop,LAB04,available,QL07
+TS1328,Kinh hien vi,LAB05,available,QL08
+TS1329,May chieu,LAB04,available,QL01
+TS1330,May chieu,LAB03,available,QL02
+TS1331,May chieu,LAB02,available,QL03
+TS1332,Laptop,LAB04,available,QL04
+TS1333,May do,LAB08,available,QL05
+TS1334,May do,LAB01,maintenance,QL06
+TS1335,Kinh hien vi,LAB07,available,QL07
+TS1336,May chieu,LAB07,maintenance,QL08
+TS1337,Kinh hien vi,LAB02,available,QL01
+TS1338,Kinh hien vi,LAB04,maintenance,QL02
+TS1339,May chieu,LAB04,available,QL03
+TS1340,Kinh hien vi,LAB03,available,QL04
+TS1341,Kinh hien vi,LAB01,maintenance,QL05
+TS1342,May chieu,LAB03,available,QL06
+TS1343,Kinh hien vi,LAB05,available,QL07
+TS1344,May chieu,LAB02,available,QL08
+TS1345,May chieu,LAB05,available,QL01
+TS1346,May do,LAB03,available,QL02
+TS1347,Laptop,LAB03,available,QL03
+TS1348,Kinh hien vi,LAB06,available,QL04
+TS1349,Laptop,LAB03,maintenance,QL05
+TS1350,May do,LAB03,available,QL06
+TS1351,Kinh hien vi,LAB04,maintenance,QL07
+TS1352,Kinh hien vi,LAB05,maintenance,QL08
+TS1353,Laptop,LAB05,available,QL01
+TS1354,Kinh hien vi,LAB03,available,QL02
+TS1355,May do,LAB03,available,QL03
+TS1356,May do,LAB07,available,QL04
+TS1357,Laptop,LAB05,maintenance,QL05
+TS1358,May chieu,LAB07,maintenance,QL06
+TS1359,Kinh hien vi,LAB03,available,QL07
+TS1360,Laptop,LAB06,maintenance,QL08
+TS1361,Laptop,LAB02,maintenance,QL01
+TS1362,Laptop,LAB07,available,QL02
+TS1363,May chieu,LAB08,available,QL03
+TS1364,Laptop,LAB08,available,QL04
+TS1365,Kinh hien vi,LAB03,available,QL05
+TS1366,May chieu,LAB05,maintenance,QL06
+TS1367,May do,LAB04,available,QL07
+TS1368,Kinh hien vi,LAB06,available,QL08
+TS1369,May chieu,LAB03,available,QL01
+TS1370,May chieu,LAB04,available,QL02
+TS1371,May chieu,LAB05,available,QL03
+TS1372,May do,LAB07,available,QL04
+TS1373,May do,LAB04,available,QL05
+TS1374,Kinh hien vi,LAB04,maintenance,QL06
+TS1375,Kinh hien vi,LAB02,available,QL07
+TS1376,May do,LAB05,maintenance,QL08
+TS1377,May do,LAB07,available,QL01
+TS1378,May chieu,LAB05,available,QL02
+TS1379,Kinh hien vi,LAB03,maintenance,QL03
+TS1380,May chieu,LAB04,available,QL04
+TS1381,May do,LAB07,available,QL05
+TS1382,May do,LAB01,available,QL06
+TS1383,May do,LAB03,maintenance,QL07
+TS1384,Laptop,LAB01,maintenance,QL08
+TS1385,May do,LAB08,maintenance,QL01
+TS1386,Laptop,LAB06,available,QL02
+TS1387,May chieu,LAB06,available,QL03
+TS1388,Kinh hien vi,LAB03,available,QL04
+TS1389,Laptop,LAB04,available,QL05
+TS1390,May chieu,LAB06,maintenance,QL06
+TS1391,May chieu,LAB04,maintenance,QL07
+TS1392,May do,LAB08,available,QL08
+TS1393,Laptop,LAB01,maintenance,QL01
+TS1394,Laptop,LAB08,available,QL02
+TS1395,Kinh hien vi,LAB05,maintenance,QL03
+TS1396,May chieu,LAB04,available,QL04
+TS1397,Laptop,LAB05,available,QL05
+TS1398,May chieu,LAB02,maintenance,QL06
+TS1399,May chieu,LAB03,available,QL07
+TS1400,May do,LAB05,available,QL08
+TS1401,May chieu,LAB07,available,QL01
+TS1402,Laptop,LAB04,available,QL02
+TS1403,Kinh hien vi,LAB05,available,QL03
+TS1404,May do,LAB02,available,QL04
+TS1405,Kinh hien vi,LAB02,available,QL05
+TS1406,Kinh hien vi,LAB02,available,QL06
+TS1407,Laptop,LAB04,available,QL07
+TS1408,May do,LAB07,available,QL08
+TS1409,Kinh hien vi,LAB04,available,QL01
+TS1410,May chieu,LAB07,available,QL02
+TS1411,May do,LAB01,maintenance,QL03
+TS1412,Kinh hien vi,LAB08,available,QL04
+TS1413,May do,LAB04,available,QL05
+TS1414,Kinh hien vi,LAB06,available,QL06
+TS1415,May chieu,LAB01,available,QL07
+TS1416,Kinh hien vi,LAB03,available,QL08
+TS1417,Laptop,LAB04,available,QL01
+TS1418,Kinh hien vi,LAB04,available,QL02
+TS1419,Laptop,LAB08,maintenance,QL03
+TS1420,May do,LAB05,available,QL04
+TS1421,Kinh hien vi,LAB02,available,QL05
+TS1422,Kinh hien vi,LAB07,maintenance,QL06
+TS1423,May do,LAB08,maintenance,QL07
+TS1424,May do,LAB06,available,QL08
+TS1425,Kinh hien vi,LAB01,available,QL01
+TS1426,May do,LAB08,available,QL02
+TS1427,May chieu,LAB05,available,QL03
+TS1428,Laptop,LAB03,available,QL04
+TS1429,Laptop,LAB05,maintenance,QL05
+TS1430,Kinh hien vi,LAB01,maintenance,QL06
+TS1431,May chieu,LAB05,available,QL07
+TS1432,Laptop,LAB04,maintenance,QL08
+TS1433,May chieu,LAB05,available,QL01
+TS1434,Kinh hien vi,LAB01,maintenance,QL02
+TS1435,Kinh hien vi,LAB01,available,QL03
+TS1436,May chieu,LAB02,available,QL04
+TS1437,Laptop,LAB08,available,QL05
+TS1438,Kinh hien vi,LAB01,available,QL06
+TS1439,Kinh hien vi,LAB05,maintenance,QL07
+TS1440,Kinh hien vi,LAB03,available,QL08
+TS1441,Kinh hien vi,LAB03,maintenance,QL01
+TS1442,May chieu,LAB05,available,QL02
+TS1443,May chieu,LAB04,maintenance,QL03
+TS1444,May chieu,LAB01,maintenance,QL04
+TS1445,May do,LAB07,available,QL05
+TS1446,May do,LAB06,maintenance,QL06
+TS1447,May chieu,LAB03,maintenance,QL07
+TS1448,Kinh hien vi,LAB05,available,QL08
+TS1449,Laptop,LAB03,available,QL01
+TS1450,Kinh hien vi,LAB05,available,QL02
+TS1451,May do,LAB05,available,QL03
+TS1452,Laptop,LAB06,available,QL04
+TS1453,May chieu,LAB07,available,QL05
+TS1454,Kinh hien vi,LAB07,available,QL06
+TS1455,May do,LAB08,available,QL07
+TS1456,Kinh hien vi,LAB02,available,QL08
+TS1457,Laptop,LAB08,maintenance,QL01
+TS1458,Kinh hien vi,LAB08,available,QL02
+TS1459,May chieu,LAB08,maintenance,QL03
+TS1460,Kinh hien vi,LAB04,available,QL04
+TS1461,May do,LAB07,maintenance,QL05
+TS1462,Kinh hien vi,LAB02,maintenance,QL06
+TS1463,May do,LAB06,available,QL07
+TS1464,Kinh hien vi,LAB08,available,QL08
+TS1465,May do,LAB08,available,QL01
+TS1466,May do,LAB06,available,QL02
+TS1467,May do,LAB05,available,QL03
+TS1468,Laptop,LAB03,maintenance,QL04
+TS1469,Kinh hien vi,LAB06,maintenance,QL05
+TS1470,Laptop,LAB03,available,QL06
+TS1471,May do,LAB08,available,QL07
+TS1472,May chieu,LAB08,available,QL08
+TS1473,Kinh hien vi,LAB07,available,QL01
+TS1474,Kinh hien vi,LAB05,available,QL02
+TS1475,May do,LAB03,maintenance,QL03
+TS1476,Kinh hien vi,LAB07,maintenance,QL04
+TS1477,May chieu,LAB03,available,QL05
+TS1478,May chieu,LAB08,available,QL06
+TS1479,Laptop,LAB03,available,QL07
+TS1480,Laptop,LAB03,maintenance,QL08
+TS1481,May do,LAB04,available,QL01
+TS1482,Laptop,LAB08,available,QL02
+TS1483,May chieu,LAB08,available,QL03
+TS1484,Kinh hien vi,LAB07,available,QL04
+TS1485,Laptop,LAB01,available,QL05
+TS1486,Kinh hien vi,LAB04,maintenance,QL06
+TS1487,May chieu,LAB07,maintenance,QL07
+TS1488,Laptop,LAB02,maintenance,QL08
+TS1489,Laptop,LAB02,maintenance,QL01
+TS1490,May do,LAB08,maintenance,QL02
+TS1491,May do,LAB02,maintenance,QL03
+TS1492,Kinh hien vi,LAB04,available,QL04
+TS1493,Laptop,LAB04,available,QL05
+TS1494,Kinh hien vi,LAB08,available,QL06
+TS1495,May chieu,LAB07,available,QL07
+TS1496,May chieu,LAB02,available,QL08
+TS1497,Laptop,LAB07,available,QL01
+TS1498,May do,LAB04,available,QL02
+TS1499,Kinh hien vi,LAB06,available,QL03
+TS1500,Laptop,LAB03,maintenance,QL04

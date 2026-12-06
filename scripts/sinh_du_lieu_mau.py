@@ -1,0 +1,43 @@
+"""Sinh dữ liệu CK10 mô phỏng; không chứa PII thật."""
+import csv
+import random
+from datetime import date, datetime, timedelta
+from pathlib import Path
+SEED = 2026
+DATA = Path(__file__).resolve().parents[1] / 'data'
+
+def save(name, rows):
+    with (DATA / name).open('w', encoding='utf-8', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+def main():
+    r = random.Random(SEED)
+    DATA.mkdir(exist_ok=True)
+    rooms = [dict(room_id=f'LAB{i:02}', capacity=30+i*5) for i in range(1,9)]
+    assets = [dict(asset_id=f'TS{i:04}', category=r.choice(['Laptop','May do','Kinh hien vi','May chieu']), room_id=r.choice(rooms)['room_id'], status=r.choice(['available','available','maintenance']), owner_id=f'QL{(i-1)%8+1:02}') for i in range(1,1501)]
+    bookings = []
+    for day in range(112):
+        d = date(2026,9,1)+timedelta(days=day)
+        if d.weekday() >= 5: continue
+        for room in rooms:
+            for hour in (8,10,14,16):
+                if r.random() < .35:
+                    start = datetime.combine(d, datetime.min.time()).replace(hour=hour)
+                    bookings.append(dict(booking_id=len(bookings)+1, room_id=room['room_id'], start=start.isoformat()+'+07:00', end=(start+timedelta(hours=2)).isoformat()+'+07:00', user_id=f'USER{r.randrange(1,101):03}'))
+    loans=[]
+    for i,a in enumerate(r.sample([a for a in assets if a['status']=='available'],300)):
+        borrowed = date(2026,11,1)+timedelta(days=r.randrange(20))
+        due = borrowed+timedelta(days=7)
+        returned = '' if i < 20 else (borrowed+timedelta(days=r.randrange(1,8))).isoformat()
+        loans.append(dict(loan_id=i+1, asset_id=a['asset_id'], user_id=f'USER{r.randrange(1,101):03}', borrowed=borrowed.isoformat(), due=due.isoformat(), returned=returned, planted_overdue=int(i<20)))
+    scans=[]
+    expected=[a for a in assets if a['room_id']=='LAB01']
+    for a in expected[5:]: scans.append(dict(asset_id=a['asset_id'], scanned_room='LAB01', planted_error='none'))
+    for a in [a for a in assets if a['room_id']!='LAB01'][:5]: scans.append(dict(asset_id=a['asset_id'], scanned_room='LAB01', planted_error='wrong_room'))
+    truth=[dict(asset_id=a['asset_id'], discrepancy='missing') for a in expected[:5]]+[dict(asset_id=a['asset_id'], discrepancy='wrong_room') for a in scans if a['planted_error']=='wrong_room']
+    for name,rows in [('rooms.csv',rooms),('assets.csv',assets),('bookings.csv',bookings),('loans.csv',loans),('inventory_scans.csv',scans),('inventory_truth.csv',truth)]: save(name,rows)
+    print(f'SEED={SEED}: {len(assets)} assets; {len(rooms)} rooms; {len(bookings)} bookings; {len(loans)} loans; {len(truth)} planted inventory discrepancies')
+
+if __name__=='__main__': main()

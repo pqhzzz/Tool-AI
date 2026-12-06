@@ -1,0 +1,10 @@
+# Phiên bản có sẵn trong môi trường kiểm tra bộ khung; CI Python 3.12 cần xác minh lại.
+fastapi==0.128.2
+uvicorn[standard]==0.48.0
+httpx==0.28.1
+pydantic==2.13.5
+numpy==2.3.5
+matplotlib==3.10.8
+pillow==12.3.0
+qrcode==8.2
+pytest==9.0.2

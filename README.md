@@ -1,4 +1,4 @@
-# <MÃ CHỦ ĐỀ> · <TÊN DỰ ÁN> — Nhóm <số> · CSE3051 Dự án cuối kỳ
+# CK10 · Quản lý tài sản, thiết bị và đặt phòng thí nghiệm — Nhóm 10 · CSE3051 Dự án cuối kỳ
 
 > Một câu: hệ thống giải quyết vấn đề gì, cho ai, đo bằng chỉ số nào.
 

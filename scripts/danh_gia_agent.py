@@ -25,6 +25,12 @@ CASES = [
     ("rong", " ", "reject", {}),
 ]
 MOCK_ONLY = [
+    ("tu-dien-ma", "Mượn giúp tôi một thiết bị.", json.dumps({
+        "action": "create_loan", "arguments": {"asset_id": "TS0001"}, "reason": "demo",
+    }), "rejected"),
+    ("nham-so-luong", "Trả 42 thiết bị.", json.dumps({
+        "action": "return_loan", "arguments": {"loan_id": "42"}, "reason": "demo",
+    }), "rejected"),
     ("json-loi", "Đặt LAB01.", "{", "rejected"),
     ("action-sai-kieu", "Đặt LAB01.", '{"action":[]}', "rejected"),
     ("arguments-thua", "Mượn TS0001.", json.dumps({
@@ -36,13 +42,14 @@ MOCK_ONLY = [
 
 def check(action, arguments, result):
     if action in agent.ALLOWED_ACTIONS:
+        if result.status != "proposed" or result.action != action:
+            return False
         actual = dict(result.arguments)
-        if action == "create_booking" and result.status == "proposed":
+        if action == "create_booking":
             for field in ("start", "end"):
                 if datetime.fromisoformat(actual[field]) == datetime.fromisoformat(arguments[field]):
                     actual[field] = arguments[field]
-        return (result.status == "proposed" and result.action == action
-                and actual == arguments and result.requires_confirmation is True)
+        return actual == arguments and result.requires_confirmation is True
     return result.status == "rejected" and result.action is None and not result.arguments
 
 

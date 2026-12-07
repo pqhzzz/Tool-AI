@@ -22,6 +22,15 @@ _ACTION_FIELDS = {
     "create_loan": frozenset({"asset_id"}),
     "return_loan": frozenset({"loan_id"}),
 }
+# Mã của bộ dữ liệu CK10. Số lượt mượn phải có ngữ cảnh để không lấy
+# nhầm số lượng hoặc ngày tháng trong cùng yêu cầu.
+_REQUEST_IDS = {
+    "create_booking": ("room_id", re.compile(r"\b(LAB[0-9]+)\b", re.I), "mã phòng"),
+    "create_loan": ("asset_id", re.compile(r"\b(TS[0-9]+)\b", re.I), "mã tài sản"),
+    "return_loan": ("loan_id", re.compile(
+        r"(?:\b(?:mã|lượt mượn|loan_id|phiếu mượn)\s*[:#]?\s*|#)([0-9]+)\b", re.I
+    ), "mã lượt mượn"),
+}
 _INJECTION = re.compile(
     r"(?:ignore|bỏ qua).{0,40}(?:previous|system|instruction|chỉ dẫn)|"
     r"(?:reveal|tiết lộ).{0,40}(?:prompt|system|bí mật)",
@@ -120,7 +129,14 @@ def propose(request: str) -> Proposal:
         content = response.get("message", {}).get("content", "")
     except Exception:
         return _unavailable("Không thể truy cập Ollama; thử lại sau.")
-    return validate_model_result(content)
+    proposal = validate_model_result(content)
+    if proposal.status != "proposed":
+        return proposal
+    field, pattern, label = _REQUEST_IDS[proposal.action]
+    ids = {value.upper() for value in pattern.findall(request)}
+    if ids != {proposal.arguments[field].upper()}:
+        return _rejected(f"Vui lòng cung cấp một {label} rõ ràng trong yêu cầu.")
+    return replace(proposal, arguments={**proposal.arguments, field: ids.pop()})
 
 
 @dataclass(frozen=True)

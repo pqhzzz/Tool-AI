@@ -10,11 +10,11 @@ Quản lý tài sản QR, kiểm kê chênh lệch, đặt phòng chống trùng
 ## Thành viên
 | Họ tên | Mã SV | Vai trò | Phụ trách |
 |---|---|---|---|
-| Nguyễn Hữu Trung Hiếu | 22110129 | PM | Kế hoạch, Git, tài liệu |
+| Nguyễn Hữu Trung Hiếu | 22110126 | PM | Kế hoạch, Git, tài liệu |
 | Phạm Minh Giang | 22110119 | Backend | API, CSDL, đặt phòng |
 | Phan Quang Hoàng | 22110129 | AI/Dữ liệu | Ollama, agent, seed, đánh giá |
 | Nguyễn Như Nguyên | 23110206 | Frontend | Giao diện, QR, dashboard |
-| Phan Quang Hoàng | 22110129 | QA/Quản trị | Kiểm thử, rủi ro, ROI |
+| Nguyễn Hữu Trung Hiếu | 22110126 | QA/Quản trị | Kiểm thử, rủi ro, ROI |
 
 Điền theo phân công thật; có thể kiêm nhiệm theo sổ tay.
 

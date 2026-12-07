@@ -23,7 +23,9 @@ def co_ollama() -> bool:
     try:
         r = httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=2)
         ten = [m["name"] for m in r.json().get("models", [])]
-        co = r.status_code == 200 and any(n.startswith(config.MO_HINH_SINH.split(":")[0]) for n in ten)
+        model = config.MO_HINH_SINH
+        tag = model if ":" in model.rsplit("/", 1)[-1] else f"{model}:latest"
+        co = r.status_code == 200 and tag in ten
     except Exception:
         co = False
     if config.LLM_MODE == "ollama" and not co:

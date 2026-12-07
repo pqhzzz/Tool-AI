@@ -2,7 +2,7 @@
 
 CSE3051 – Các công cụ trong AI | Trường Đại học Việt Nhật
 
-**Trạng thái:** bộ khung khởi tạo, chưa phải sản phẩm v1.0. Chỉ có API sức khỏe và dữ liệu mô phỏng; F1–F5 chưa triển khai. Không dùng dữ liệu thật.
+**Trạng thái:** bản demo có API sức khỏe, tra cứu danh mục và đặt phòng/mượn trả qua đề xuất có xác nhận, dùng SQLite và dữ liệu mô phỏng.
 
 ## Mục tiêu
 Quản lý tài sản QR, kiểm kê chênh lệch, đặt phòng chống trùng, trợ lý AI có xác nhận, nhắc trả và dashboard.
@@ -10,11 +10,11 @@ Quản lý tài sản QR, kiểm kê chênh lệch, đặt phòng chống trùng
 ## Thành viên
 | Họ tên | Mã SV | Vai trò | Phụ trách |
 |---|---|---|---|
-| Nguyễn Hữu Trung Hiếu | 22110129 | PM | Kế hoạch, Git, tài liệu |
+| Nguyễn Hữu Trung Hiếu | 22110126 | PM | Kế hoạch, Git, tài liệu |
 | Phạm Minh Giang | 22110119 | Backend | API, CSDL, đặt phòng |
 | Phan Quang Hoàng | 22110129 | AI/Dữ liệu | Ollama, agent, seed, đánh giá |
 | Nguyễn Như Nguyên | 23110206 | Frontend | Giao diện, QR, dashboard |
-| Phan Quang Hoàng | 22110129 | QA/Quản trị | Kiểm thử, rủi ro, ROI |
+| Nguyễn Hữu Trung Hiếu | 22110126 | QA/Quản trị | Kiểm thử, rủi ro, ROI |
 
 Điền theo phân công thật; có thể kiêm nhiệm theo sổ tay.
 
@@ -27,6 +27,39 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Mở http://127.0.0.1:8000/docs hoặc /api/suc-khoe. Chưa có giao diện nghiệp vụ. Không cần Ollama để chạy test mẫu.
+
+## Thử agent và RAG trong Swagger
+
+Chạy `python -m app.agent_store --user USER001` trên máy chủ demo để khởi tạo
+DB từ CSV và cấp bearer token cho USER001. Lần chạy tiếp theo không nạp đè DB.
+Giữ kín token, nhập vào **Authorize** trong Swagger. Chỉ người có quyền quản trị
+máy chủ được chạy lệnh cấp token; đây không phải hệ thống đăng nhập production.
+
+| Endpoint POST | Ví dụ JSON | Kết quả |
+|---|---|---|
+| `/api/agent/propose` | `{"request":"Cho tôi mượn TS0004"}` | Đề xuất hợp lệ trả phiếu `token` có hạn 5 phút; chưa ghi booking/loan. Offline trả `unavailable`. |
+| `/api/agent/confirm` | `{"token":"<token của đề xuất>"}` | Sau khi người dùng kiểm tra nội dung và đồng ý: cùng bearer token của người sở hữu, dùng phiếu một lần. |
+| `/api/rag/ask` | `{"question":"TS0001 ở phòng nào?"}` | Sự kiện trích từ CSV kèm nguồn, ví dụ `assets.csv#TS0001`. |
+
+RAG lọc theo mã, loại thiết bị và trạng thái, không cần vector DB. Ví dụ hỏi
+“Có bao nhiêu laptop đang bảo trì tại LAB01?”: API đếm toàn bộ bản ghi khớp,
+trả `total`, tên CSV và tối đa 5 nguồn minh họa, không gọi Ollama. Không hỗ trợ
+đếm giao dịch, kiểm tra lịch trống hay tra cứu người mượn. Model chỉ
+chọn nguồn; không có Ollama vẫn trả kết quả trích xuất. Chạy kiểm tra API bằng
+`python -m scripts.danh_gia_rag` với bộ CSV mẫu.
+
+Tra cứu sức chứa: “Tìm phòng cho 65 người” lọc các phòng có ít nhất 65 chỗ;
+“Đếm phòng tối đa 40 chỗ” đếm theo giới hạn trên. Kết quả không phản ánh lịch trống.
+
+Ví dụ đặt phòng: “Đặt LAB01 từ 08:00 đến 10:00 ngày 08/12/2027, múi giờ +07:00.”
+Hoặc nêu hai thời điểm ISO 8601 có offset. Thiếu ngày/giờ/múi giờ hoặc giờ
+model đề xuất không khớp thì không cấp phiếu. Ba công cụ Ollama chỉ đọc phòng,
+tài sản và lượt mượn của chính người dùng. Trước khi ghi, máy chủ kiểm tra lại
+quyền và xung đột trong cùng transaction với việc tiêu phiếu.
+
+Chạy `python -m pytest -q scripts/test_agent_e2e.py` để đối chiếu bảng nghiệp vụ
+trước/sau xác nhận trên DB tạm. Các ca này không chứng minh bộ lọc phát hiện
+100% prompt injection, và không thay thế kết quả trên bộ nhiệm vụ chính thức.
 
 ## Nghiệm thu (chưa đo)
 | KPI | Ngưỡng | Kết quả |

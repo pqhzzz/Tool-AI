@@ -1,0 +1,131 @@
+"use strict";
+
+function datesInWeek(date) {
+  const monday = new Date(`${date}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(monday);
+    day.setUTCDate(day.getUTCDate() + index);
+    return day.toISOString().slice(0, 10);
+  });
+}
+
+function timeText(value) {
+  return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+}
+
+function selectRoomForBooking(code) {
+  if (bookingFields.disabled) return;
+  bookingForm.elements.room.value = code;
+  bookingForm.elements.date.value = scheduleDate.value;
+  showMessage("#booking-status", "");
+  renderBookingSuggestions();
+  bookingForm.elements.start.focus();
+}
+
+function renderBookingSuggestions() {
+  const room = bookingForm.elements.room.value;
+  const date = bookingForm.elements.date.value;
+  $("#booking-suggestions").hidden = !room || !date;
+  if (!room || !date) return;
+  const bookings = getBookings(date).filter((booking) => booking.room === room);
+  const options = [];
+  for (let start = 8 * 60; start < 18 * 60; start += 60) {
+    const end = start + 60;
+    if (bookings.some((booking) => start < minutes(booking.end) && end > minutes(booking.start))) continue;
+    options.push([timeText(start), timeText(end)]);
+    if (options.length === 3) break;
+  }
+  const buttons = options.map(([start, end]) => {
+    const button = element("button", `${start}–${end}`);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      bookingForm.elements.start.value = start;
+      bookingForm.elements.end.value = end;
+      showMessage("#booking-status", "");
+      bookingForm.elements.purpose.focus();
+    });
+    return button;
+  });
+  $("#booking-slots").replaceChildren(...(buttons.length ? buttons : [element("span", "Không còn khung nguyên giờ trong ngày.")]));
+}
+
+function scheduleTimeline(bookings) {
+  const track = element("div", undefined, "timeline");
+  if (!bookings.length) track.append(element("span", "Chưa có lịch", "timeline-empty"));
+  for (const booking of bookings) {
+    const slot = element("span", `${booking.start}–${booking.end} · ${booking.purpose}`, "timeline-slot");
+    slot.title = slot.textContent;
+    const left = (minutes(booking.start) - 480) / 6;
+    const width = (minutes(booking.end) - minutes(booking.start)) / 6;
+    slot.style.setProperty("--slot-left", `${left}%`);
+    slot.style.setProperty("--slot-width", `${width}%`);
+    track.append(slot);
+  }
+  return track;
+}
+
+function renderSchedule() {
+  const weekView = $("#schedule-mode").value === "week";
+  const dates = weekView ? datesInWeek(scheduleDate.value) : [scheduleDate.value];
+  const bookings = dates.flatMap(getBookings);
+  const bookedRooms = new Set(bookings.map((booking) => booking.room));
+  const period = weekView ? `${formatDate(dates[0])} – ${formatDate(dates.at(-1))}` : formatDate(dates[0]);
+  const label = weekView ? "tuần" : "ngày";
+  const metrics = [
+    ["Phòng thí nghiệm", rooms.length],
+    [`Lượt đặt trong ${label}`, bookings.length],
+    [`Phòng chưa có lịch trong ${label}`, rooms.length - bookedRooms.size],
+  ].map(([name, value]) => {
+    const metric = element("div");
+    metric.append(element("dt", name), element("dd", value));
+    return metric;
+  });
+  $("#schedule-metrics").replaceChildren(...metrics);
+  $("#schedule-summary").textContent = period;
+  const header = element("tr");
+  const makeHeading = (title) => {
+    const cell = element("th", title);
+    cell.scope = "col";
+    header.append(cell);
+    return cell;
+  };
+  makeHeading("Phòng");
+  if (weekView) {
+    for (const date of dates) makeHeading(formatDate(date).slice(0, 5));
+  } else {
+    const timelineHeading = makeHeading();
+    const axis = element("div", undefined, "timeline-axis");
+    for (const time of ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"]) axis.append(element("span", time));
+    timelineHeading.setAttribute("aria-label", "Lịch từ 08:00 đến 18:00");
+    timelineHeading.append(axis);
+  }
+  $("#schedule-header").replaceChildren(header);
+  $("#schedule").closest("table").classList.toggle("schedule-week", weekView);
+  $("#schedule").closest("table").classList.toggle("schedule-day", !weekView);
+  const roomFilter = $("#schedule-room").value;
+  const rows = rooms.filter(([code]) => !roomFilter || code === roomFilter).map(([code, name]) => {
+    const roomLabel = element("div");
+    const button = element("button", code, "room-pick");
+    button.type = "button";
+    button.setAttribute("aria-label", `Chọn phòng ${code}`);
+    button.addEventListener("click", () => selectRoomForBooking(code));
+    roomLabel.append(button, element("small", name));
+    const dayCells = dates.map((date) => {
+      const daily = bookings.filter((booking) => booking.room === code && booking.date === date);
+      daily.sort((a, b) => a.start.localeCompare(b.start));
+      if (!weekView) return scheduleTimeline(daily);
+      const times = element("div");
+      for (const booking of daily) {
+        const time = `${booking.start}–${booking.end}`;
+        const slot = element("span", time, "slot");
+        slot.title = booking.purpose;
+        times.append(slot);
+      }
+      if (!daily.length) times.textContent = "—";
+      return times;
+    });
+    return tableRow([roomLabel, ...dayCells], true);
+  });
+  $("#schedule").replaceChildren(...rows);
+}

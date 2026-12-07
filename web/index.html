@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>LabDesk · Quản lý phòng thí nghiệm</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/jsqr-1.4.0.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Đến nội dung</a>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">L</span><div><strong>LabDesk</strong><small>Quản lý phòng thí nghiệm</small></div></div>
+    <nav aria-label="Các phân hệ">
+      <a href="#dat-phong" data-page="dat-phong">Đặt phòng</a>
+      <a href="#tai-san" data-page="tai-san">Tài sản &amp; kiểm kê</a>
+      <a href="#tro-ly" data-page="tro-ly">Trợ lý phòng lab</a>
+      <a href="#ngoai-le" data-page="ngoai-le">Nhắc trả &amp; ngoại lệ</a>
+      <a href="#bao-cao" data-page="bao-cao">Báo cáo sử dụng</a>
+    </nav>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <header class="topbar">
+      <span class="mode"><span aria-hidden="true"></span><span id="mode-text">Dữ liệu mô phỏng</span></span>
+      <label class="role">Vai trò xem thử
+        <select id="role">
+          <option value="chuyen-vien">Chuyên viên tài sản</option>
+          <option value="nguoi-dung">Giảng viên / sinh viên</option>
+          <option value="van-phong">Chánh Văn phòng</option>
+        </select>
+      </label>
+    </header>
+
+    <div class="content">
+      <section id="dat-phong" aria-labelledby="booking-title">
+        <header class="page-heading"><h1 id="booking-title">Đặt phòng thí nghiệm</h1><p>Tra lịch theo ngày hoặc tuần, chọn phòng và xem các khung giờ còn trống.</p></header>
+        <dl id="schedule-metrics" class="schedule-metrics" aria-label="Tình hình đặt phòng"></dl>
+        <div class="booking-layout">
+          <section class="panel" aria-labelledby="schedule-title">
+            <div class="panel-heading">
+              <h2 id="schedule-title">Lịch đặt phòng</h2>
+              <div class="schedule-controls">
+                <label class="visually-hidden" for="schedule-mode">Chế độ xem</label>
+                <select id="schedule-mode"><option value="day">Theo ngày</option><option value="week">Theo tuần</option></select>
+                <label class="visually-hidden" for="schedule-room">Lọc phòng</label>
+                <select id="schedule-room"></select>
+              </div>
+            </div>
+            <div class="schedule-toolbar">
+              <div class="schedule-period">
+                <button id="schedule-prev" type="button" aria-label="Lùi một ngày hoặc một tuần">Trước</button>
+                <label class="visually-hidden" for="schedule-date">Ngày xem</label>
+                <input id="schedule-date" type="date" required>
+                <button id="schedule-next" type="button" aria-label="Tiến một ngày hoặc một tuần">Sau</button>
+              </div>
+              <p id="schedule-summary" role="status"></p>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="Lịch phòng, cuộn ngang để xem các khung giờ"><table><thead id="schedule-header"></thead><tbody id="schedule"></tbody></table></div>
+          </section>
+          <section class="panel booking-form" aria-labelledby="form-title">
+            <h2 id="form-title">Đăng ký phòng</h2>
+            <form id="booking-form">
+              <fieldset id="booking-fields" aria-label="Thông tin đặt phòng">
+                <label>Phòng <select name="room" required></select></label>
+                <label>Ngày sử dụng <input type="date" name="date" required></label>
+                <div class="field-pair">
+                  <label>Bắt đầu <input type="time" name="start" required></label>
+                  <label>Kết thúc <input type="time" name="end" required></label>
+                </div>
+                <div id="booking-suggestions" class="booking-suggestions" hidden>
+                  <p>Gợi ý khung giờ trống</p>
+                  <div id="booking-slots" class="suggestion-list"></div>
+                </div>
+                <label>Mục đích <input name="purpose" required maxlength="100" placeholder="Ví dụ: Thực hành hệ thống nhúng"></label>
+                <button id="booking-submit" class="primary" type="submit">Đặt phòng</button>
+              </fieldset>
+            </form>
+            <p id="booking-status" class="message booking-message" role="status"></p>
+          </section>
+        </div>
+      </section>
+
+      <section id="tai-san" aria-labelledby="assets-title" hidden>
+        <header class="page-heading"><h1 id="assets-title">Tài sản và kiểm kê</h1><p>Tra cứu thiết bị, xem tem QR và đối chiếu tài sản theo phòng.</p></header>
+        <section class="panel" aria-labelledby="assets-list-title">
+          <div class="panel-heading"><h2 id="assets-list-title">Danh mục tài sản</h2></div>
+          <div class="filters">
+            <label>Tìm tài sản <input id="asset-search" type="search" placeholder="Mã hoặc tên thiết bị"></label>
+            <label>Phòng <select id="asset-room"></select></label>
+            <label>Tình trạng <select id="asset-condition"><option value="">Tất cả</option><option>Sẵn sàng</option><option>Đang mượn</option><option>Bảo trì</option></select></label>
+          </div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Mã</th><th scope="col">Thiết bị</th><th scope="col">Phòng</th><th scope="col">Tình trạng</th><th scope="col">Tem</th></tr></thead><tbody id="assets"></tbody></table></div>
+          <div class="pagination"><span id="asset-count"></span><div><button id="asset-prev" type="button">Trang trước</button> <button id="asset-next" type="button">Trang sau</button></div></div>
+        </section>
+        <section id="inventory" class="panel padded" aria-labelledby="inventory-title">
+          <h2 id="inventory-title">Đối chiếu kiểm kê</h2>
+          <p class="muted">Chọn phòng, quét QR hoặc nhập mã tài sản. Đổi phòng sẽ bắt đầu danh sách mới.</p>
+          <form id="inventory-form" class="filters">
+            <label>Phòng kiểm kê <select id="inventory-room" required></select></label>
+            <label>Mã tài sản <input name="code" placeholder="Ví dụ: TS001" required maxlength="48" autocomplete="off"></label>
+            <button type="submit">Thêm mã</button>
+            <button id="camera-start" type="button">Mở camera</button>
+            <button id="qr-photo-start" type="button">Chọn ảnh QR</button>
+            <input id="qr-photo" type="file" accept="image/*" hidden>
+          </form>
+          <div id="camera-panel" hidden><video id="camera" playsinline muted></video><button id="camera-stop" type="button">Dừng camera</button></div>
+          <p id="inventory-status" class="message" role="status"></p>
+          <div id="scan-list" class="chips" aria-label="Mã đã ghi nhận"></div>
+          <button id="reconcile" class="primary" type="button">Đối chiếu</button>
+          <button id="save-inventory" type="button" disabled>Lưu kết quả kiểm kê</button>
+          <div id="inventory-result" class="results" aria-live="polite"></div>
+        </section>
+        <section id="inventory-history" class="panel" aria-labelledby="inventory-history-title">
+          <div class="panel-heading"><h2 id="inventory-history-title">Lịch sử kiểm kê</h2></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Thời điểm</th><th scope="col">Phòng</th><th scope="col">Đúng vị trí</th><th scope="col">Thiếu</th><th scope="col">Sai vị trí</th><th scope="col">Ngoài danh mục</th></tr></thead><tbody id="inventory-history-rows"></tbody></table></div>
+        </section>
+      </section>
+
+      <section id="tro-ly" aria-labelledby="assistant-title" hidden>
+        <header class="page-heading"><h1 id="assistant-title">Trợ lý phòng lab</h1><p>Hỏi nội quy, đề nghị đặt phòng hoặc mượn thiết bị.</p></header>
+        <section class="panel padded chat-panel" aria-label="Trò chuyện với trợ lý">
+          <p class="muted">Bản mô phỏng dùng câu mẫu. Lịch đặt và phiếu mượn chỉ được ghi sau khi bạn xác nhận.</p>
+          <div class="chips" id="assistant-examples" aria-label="Câu hỏi mẫu">
+            <button type="button" data-question="Đặt LAB01 ngày 07/12/2026 từ 10:00 đến 11:00">Thử đặt phòng</button>
+            <button type="button" data-question="Mượn thiết bị TS001">Thử mượn thiết bị</button>
+            <button type="button" data-question="Nội quy sử dụng phòng lab là gì?">Hỏi nội quy</button>
+          </div>
+          <div id="assistant-thread" class="chat-thread" role="log" aria-label="Hội thoại"></div>
+          <form id="assistant-form">
+            <label for="assistant-message">Tin nhắn</label>
+            <div class="chat-input">
+              <input id="assistant-message" name="message" required maxlength="180" autocomplete="off" placeholder="Ví dụ: Mượn thiết bị TS001">
+              <button type="submit" class="primary">Gửi</button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <section id="ngoai-le" aria-labelledby="exceptions-title" hidden>
+        <header class="page-heading"><h1 id="exceptions-title">Nhắc trả và ngoại lệ</h1><p>Theo dõi thiết bị quá hạn và xử lý các ca cần kiểm tra.</p></header>
+        <section class="panel" aria-labelledby="queue-title">
+          <div class="panel-heading"><h2 id="queue-title">Hàng đợi ngoại lệ</h2><button id="run-reminders" type="button">Chạy nhắc trả mô phỏng</button></div>
+          <div class="filters"><label for="queue-filter">Trạng thái <select id="queue-filter"><option value="all">Tất cả</option><option value="open">Chờ xử lý</option><option value="closed">Hoàn tất</option></select></label></div>
+          <p id="queue-status" class="message queue-status" role="status"></p>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Thiết bị</th><th scope="col">Ngoại lệ</th><th scope="col">Hạn trả</th><th scope="col">Trạng thái</th><th scope="col">Xử lý</th></tr></thead><tbody id="exceptions"></tbody></table></div>
+        </section>
+      </section>
+
+      <section id="bao-cao" aria-labelledby="report-title" hidden>
+        <header class="page-heading"><h1 id="report-title">Báo cáo sử dụng</h1><p>Hiệu suất phòng và tần suất mượn thiết bị trong kỳ.</p></header>
+        <section class="panel padded" aria-labelledby="usage-title">
+          <div class="panel-heading report-heading"><h2 id="usage-title">Tỷ lệ sử dụng phòng</h2><label class="inline-field">Ngày báo cáo <input id="report-date" type="date" required></label></div>
+          <p id="report-definition" class="muted"></p>
+          <div id="usage-chart" class="chart"></div>
+        </section>
+        <section class="panel padded" aria-labelledby="loan-chart-title">
+          <h2 id="loan-chart-title">Tần suất mượn thiết bị</h2>
+          <p id="loan-definition" class="muted"></p>
+          <div id="loan-chart" class="chart loan-chart"></div>
+        </section>
+        <section class="panel" aria-labelledby="transfer-title">
+          <div class="panel-heading"><h2 id="transfer-title">Thiết bị đề xuất xem xét điều chuyển</h2></div>
+          <p class="muted queue-status">Danh sách minh họa dựa trên thiết bị sẵn sàng có số lượt mượn thấp trong kỳ mẫu 30 ngày.</p>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Thiết bị</th><th scope="col">Phòng hiện tại</th><th scope="col">Lượt mượn</th></tr></thead><tbody id="transfers"></tbody></table></div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="qr-dialog" aria-labelledby="qr-title">
+    <form method="dialog" class="dialog-heading">
+      <h2 id="qr-title" tabindex="-1">Tem tài sản</h2>
+      <button class="dialog-close" type="submit" aria-label="Đóng hộp thoại"><span aria-hidden="true">×</span></button>
+    </form>
+    <div class="qr-preview">
+      <div class="qr-frame"><img id="qr-image" width="160" height="160" alt=""></div>
+      <div class="qr-info">
+        <p id="qr-code" class="qr-code"></p>
+        <p id="qr-caption" class="qr-name"></p>
+        <dl class="qr-metadata">
+          <div><dt>Phòng</dt><dd id="qr-room"></dd></div>
+          <div class="qr-condition"><dt>Tình trạng</dt><dd id="qr-condition"></dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="dialog-footer"><button id="print-qr" class="primary" type="button">In tem QR</button></div>
+  </dialog>
+</body>
+</html>

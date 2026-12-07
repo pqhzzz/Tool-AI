@@ -1,0 +1,51 @@
+﻿"""Room and booking API routes."""
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, StringConstraints
+
+from . import db_ops
+from .auth import current_owner
+
+router = APIRouter(tags=["Phòng và đặt phòng"])
+
+
+class BookingCreate(BaseModel, extra="forbid"):
+    room_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)
+    ]
+    start: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
+    ]
+    end: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
+    ]
+
+
+@router.get("/api/rooms")
+def get_rooms():
+    """List available rooms."""
+    return db_ops.list_rooms()
+
+
+@router.get("/api/bookings")
+def get_bookings(
+    owner: Annotated[str, Depends(current_owner)],
+    room_id: str | None = None,
+):
+    """List the authenticated user's bookings."""
+    return db_ops.list_bookings(room_id=room_id, owner=owner)
+
+
+@router.post("/api/bookings", status_code=status.HTTP_201_CREATED)
+def post_booking(
+    body: BookingCreate,
+    owner: Annotated[str, Depends(current_owner)],
+):
+    """Create a booking for the authenticated user."""
+    return db_ops.create_booking(
+        room_id=body.room_id,
+        start=body.start,
+        end=body.end,
+        owner=owner,
+    )

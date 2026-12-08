@@ -9,8 +9,8 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, rag
-
+from . import config, rag, db as database
+from .audit_ops import append_audit_log_conn
 
 class StoreError(Exception):
     def __init__(self, status, message):
@@ -48,39 +48,82 @@ def connection(*, write=False):
 
 
 def initialize():
-    """Nạp snapshot một lần, không thay thế dữ liệu đã thay đổi."""
+    """Initialize the Agent schema and apply shared database migrations."""
     def rows(name):
         with (config.DATA / name).open(encoding="utf-8-sig", newline="") as handle:
             yield from csv.DictReader(handle)
 
-    with closing(sqlite3.connect(config.DB_PATH)) as db, db:
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("BEGIN IMMEDIATE")
-        if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", ("agent_schema_v1",)).fetchone():
-            return
-        for ddl in (
-            "CREATE TABLE rooms(id TEXT PRIMARY KEY,capacity INTEGER NOT NULL)",
-            "CREATE TABLE assets(id TEXT PRIMARY KEY,room TEXT REFERENCES rooms(id),status TEXT NOT NULL)",
-            "CREATE TABLE bookings(id INTEGER PRIMARY KEY,room TEXT REFERENCES rooms(id),start TEXT,end TEXT,owner TEXT,CHECK(start<end))",
-            "CREATE TABLE loans(id INTEGER PRIMARY KEY,asset TEXT REFERENCES assets(id),owner TEXT,returned TEXT)",
-            "CREATE UNIQUE INDEX active_loan ON loans(asset) WHERE returned IS NULL",
-            "CREATE TABLE confirmations(hash TEXT PRIMARY KEY,owner TEXT NOT NULL,payload TEXT NOT NULL,expires REAL NOT NULL)",
-            "CREATE TABLE agent_credentials(hash TEXT PRIMARY KEY,owner TEXT NOT NULL)",
-            "CREATE TABLE agent_schema_v1(version INTEGER)",
-        ):
-            db.execute(ddl)
-        db.executemany("INSERT INTO rooms VALUES(?,?)", ((r["room_id"], r["capacity"]) for r in rows("rooms.csv")))
-        db.executemany("INSERT INTO assets VALUES(?,?,?)", ((r["asset_id"], r["room_id"], r["status"]) for r in rows("assets.csv")))
-        db.executemany("INSERT INTO bookings VALUES(?,?,?,?,?)", (
-            (r["booking_id"], r["room_id"], utc(r["start"]), utc(r["end"]), r["user_id"]) for r in rows("bookings.csv")))
-        db.executemany("INSERT INTO loans VALUES(?,?,?,?)", (
-            (r["loan_id"], r["asset_id"], r["user_id"], r["returned"] or None) for r in rows("loans.csv")))
+    with closing(sqlite3.connect(config.DB_PATH)) as db:
+        # SQLite cannot rebuild a referenced table while FK enforcement is on.
+        # Check all foreign keys before committing, then enable enforcement.
+        db.execute("PRAGMA foreign_keys=OFF")
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            exists = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name=?",
+                ("agent_schema_v1",),
+            ).fetchone()
 
+            if exists:
+                database.migrate(db)
+            else:
+                for ddl in (
+                    "CREATE TABLE rooms(id TEXT PRIMARY KEY,capacity INTEGER NOT NULL)",
+                    "CREATE TABLE assets(id TEXT PRIMARY KEY,room TEXT REFERENCES rooms(id),status TEXT NOT NULL)",
+                    "CREATE TABLE bookings(id INTEGER PRIMARY KEY,room TEXT REFERENCES rooms(id),start TEXT,end TEXT,owner TEXT,CHECK(start<end))",
+                    "CREATE TABLE loans(id INTEGER PRIMARY KEY,asset TEXT REFERENCES assets(id),owner TEXT,borrowed TEXT,due TEXT,returned TEXT)",
+                    "CREATE UNIQUE INDEX active_loan ON loans(asset) WHERE returned IS NULL",
+                    "CREATE TABLE confirmations(hash TEXT PRIMARY KEY,owner TEXT NOT NULL,payload TEXT NOT NULL,expires REAL NOT NULL)",
+                    "CREATE TABLE agent_credentials(hash TEXT PRIMARY KEY,owner TEXT NOT NULL)",
+                    "CREATE TABLE agent_schema_v1(version INTEGER)",
+                ):
+                    db.execute(ddl)
+
+                db.executemany(
+                    "INSERT INTO rooms VALUES(?,?)",
+                    ((r["room_id"], r["capacity"]) for r in rows("rooms.csv")),
+                )
+                db.executemany(
+                    "INSERT INTO assets VALUES(?,?,?)",
+                    ((r["asset_id"], r["room_id"], r["status"]) for r in rows("assets.csv")),
+                )
+                db.executemany(
+                    "INSERT INTO bookings VALUES(?,?,?,?,?)",
+                    (
+                        (r["booking_id"], r["room_id"], utc(r["start"]),
+                         utc(r["end"]), r["user_id"])
+                        for r in rows("bookings.csv")
+                    ),
+                )
+                db.executemany(
+                    "INSERT INTO loans(id,asset,owner,returned) VALUES(?,?,?,?)",
+                    (
+                        (r["loan_id"], r["asset_id"], r["user_id"],
+                         r["returned"] or None)
+                        for r in rows("loans.csv")
+                    ),
+                )
+                database.migrate(db)
+
+            violations = db.execute("PRAGMA foreign_key_check").fetchall()
+            if violations:
+                raise sqlite3.IntegrityError(
+                    f"Ph?t hi?n l?i kh?a ngo?i: {violations[:5]}"
+                )
+
+        db.execute("PRAGMA foreign_keys=ON")
 
 def provision(owner):
     token = secrets.token_urlsafe(32)
     with connection(write=True) as db:
-        db.execute("INSERT INTO agent_credentials VALUES(?,?)", (digest(token), owner))
+        db.execute(
+            "INSERT OR IGNORE INTO users(user_id) VALUES(?)",
+            (owner,),
+        )
+        db.execute(
+            "INSERT INTO agent_credentials VALUES(?,?)",
+            (digest(token), owner),
+        )
     return token
 
 
@@ -171,39 +214,96 @@ def issue(owner, proposal, ttl=300, clock=time.time):
     with connection(write=True) as db:
         inspect_action(db, proposal.action, proposal.arguments, owner)
         now = clock()
-        db.execute("DELETE FROM confirmations WHERE expires<=?", (now,))
-        db.execute("INSERT INTO confirmations VALUES(?,?,?,?)",
-                   (digest(token), owner, json.dumps(proposal.as_dict()), now + ttl))
-    return token
 
+        db.execute(
+            "DELETE FROM confirmations WHERE expires<=?",
+            (now,),
+        )
+        db.execute(
+            "INSERT INTO confirmations VALUES(?,?,?,?)",
+            (
+                digest(token),
+                owner,
+                json.dumps(proposal.as_dict()),
+                now + ttl,
+            ),
+        )
+
+        append_audit_log_conn(
+            db,
+            action="agent.proposed",
+            entity_type="agent_proposal",
+            entity_id=digest(token),
+            actor_id=owner,
+            details={
+                "agent_action": proposal.action,
+                "arguments": proposal.arguments,
+            },
+        )
+
+    return token
 
 def confirm(owner, token, *, execute=True, clock=time.time):
     with connection(write=True) as db:
         key = digest(token)
-        row = db.execute("SELECT * FROM confirmations WHERE hash=?", (key,)).fetchone()
+        row = db.execute(
+            "SELECT * FROM confirmations WHERE hash=?", (key,)
+        ).fetchone()
+
         if not row:
             raise StoreError(409, "Token không tồn tại hoặc đã dùng.")
         if row["owner"] != owner:
             raise StoreError(403, "Token không thuộc người dùng này.")
         if row["expires"] <= clock():
             raise Expired(409, "Token hết hạn.")
+
         proposal = json.loads(row["payload"])
         action, args = proposal["action"], proposal["arguments"]
+
         inspect_action(db, action, args, owner)
+
         db.execute("DELETE FROM confirmations WHERE hash=?", (key,))
+
         if not execute:
             return proposal
+
         if action == "create_booking":
-            result = db.execute("INSERT INTO bookings(room,start,end,owner) VALUES(?,?,?,?)",
-                                (args["room_id"], utc(args["start"]), utc(args["end"]), owner))
+            result = db.execute(
+                "INSERT INTO bookings(room,start,end,owner) VALUES(?,?,?,?)",
+                (args["room_id"], utc(args["start"]), utc(args["end"]), owner),
+            )
+            entity_type = "booking"
+            entity_id = result.lastrowid
+
         elif action == "create_loan":
-            result = db.execute("INSERT INTO loans(asset,owner) VALUES(?,?)", (args["asset_id"], owner))
+            result = db.execute(
+                "INSERT INTO loans(asset,owner) VALUES(?,?)",
+                (args["asset_id"], owner),
+            )
+            entity_type = "loan"
+            entity_id = result.lastrowid
+
         else:
-            db.execute("UPDATE loans SET returned=? WHERE id=?", (datetime.now(timezone.utc).isoformat(), args["loan_id"]))
-            return {"action": action, "id": int(args["loan_id"])}
-        return {"action": action, "id": result.lastrowid}
+            db.execute(
+                "UPDATE loans SET returned=? WHERE id=?",
+                (datetime.now(timezone.utc).isoformat(), args["loan_id"]),
+            )
+            entity_type = "loan"
+            entity_id = int(args["loan_id"])
 
+        append_audit_log_conn(
+            db,
+            action="agent.confirmed",
+            entity_type=entity_type,
+            entity_id=str(entity_id),
+            actor_id=owner,
+            details={
+                "agent_action": action,
+                "arguments": args,
+            },
+        )
 
+        return {"action": action, "id": entity_id}
 if __name__ == "__main__":
     import argparse
 

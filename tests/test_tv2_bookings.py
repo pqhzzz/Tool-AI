@@ -129,3 +129,16 @@ def test_booking_concurrent_50_requests_no_overlap(booking_env):
         ).fetchone()[0]
 
     assert count == 1
+
+def test_booking_authentication_precedes_unknown_room(booking_env):
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/bookings",
+            json={
+                "room_id": "UNKNOWN_ROOM",
+                "start": START,
+                "end": END,
+            },
+        )
+
+    assert response.status_code == 401

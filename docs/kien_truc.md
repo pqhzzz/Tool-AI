@@ -107,6 +107,10 @@ Các trường `owner` trong `bookings`, `loans`, `confirmations` và `agent_cre
 | Ràng buộc | Mục đích |
 |---|---|
 | PRIMARY KEY | Định danh duy nhất |
+| CHECK `bookings.start < bookings.end` | Thời điểm bắt đầu phải trước thời điểm kết thúc |
+| CHECK `exceptions.status IN ('open', 'resolved')` | Giới hạn trạng thái ngoại lệ |
+| CHECK `inventory_sessions.status IN ('open', 'completed', 'cancelled')` | Giới hạn trạng thái phiên kiểm kê |
+| CHECK `reminders.status IN ('pending', 'sent', 'failed')` | Giới hạn trạng thái nhắc trả |
 | UNIQUE index `assets_qr_code_uq` | Không trùng mã QR |
 | UNIQUE index `active_loan` | Một tài sản không có hai lượt mượn chưa trả |
 | UNIQUE `reminders.idempotency_key` | Không tạo nhắc trả trùng |

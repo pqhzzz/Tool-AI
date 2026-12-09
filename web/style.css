@@ -69,6 +69,9 @@ h2 { font-size: 1.08rem; line-height: 1.35; }
 .booking-form form { margin-top: 15px; }
 #booking-fields { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .booking-message { margin-top: 12px; }
+.api-access { margin-bottom: 22px; }
+.api-access form { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+.api-access label { flex: 1 1 240px; }
 .booking-form { position: sticky; top: 16px; }
 .booking-suggestions { padding: 9px 10px; background: var(--neutral-soft); border: 1px solid var(--line); border-radius: 7px; }
 .booking-suggestions p { margin-bottom: 6px; color: var(--muted); font-size: .84rem; font-weight: 600; }
@@ -100,6 +103,7 @@ th[scope="row"] small { color: var(--muted); font-weight: 400; margin-top: 2px; 
 .message { font-size: .92rem; color: var(--muted); line-height: 1.4; }
 .message:empty { display: none; }
 .message.error { color: var(--accent-dark); font-weight: 600; }
+.table-note { padding: 10px 20px; }
 .queue-status { margin: 0 20px 12px; }
 .padded .message { margin: 10px 0; }
 .chips, .results { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }

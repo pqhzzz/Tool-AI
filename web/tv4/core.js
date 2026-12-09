@@ -1,7 +1,9 @@
 "use strict";
 
+const liveMode = location.pathname.startsWith("/labdesk/") &&
+  location.protocol !== "file:" && document.getElementById("api-access") !== null;
 const demoDate = "2026-12-07";
-const rooms = [
+const demoRooms = [
   ["LAB01", "Hệ thống nhúng"],
   ["LAB02", "Mạng máy tính"],
   ["LAB03", "Điện tử"],
@@ -11,7 +13,7 @@ const rooms = [
   ["LAB07", "Thiết kế số"],
   ["LAB08", "Thực hành chung"],
 ];
-const assets = [
+const demoAssets = [
   ["TS001", "Bộ phát triển ESP32", "LAB01", "Sẵn sàng", 1],
   ["TS002", "Máy hiện sóng", "LAB01", "Đang mượn", 8],
   ["TS003", "Đồng hồ vạn năng", "LAB01", "Sẵn sàng", 5],
@@ -25,6 +27,8 @@ const assets = [
   ["TS011", "Bộ dụng cụ cơ khí", "LAB08", "Đang mượn", 6],
   ["TS012", "Máy chiếu", "LAB08", "Sẵn sàng", 2],
 ].map(([code, name, room, condition, loans]) => ({ code, name, room, condition, loans }));
+let rooms = liveMode ? [] : demoRooms;
+let assets = liveMode ? [] : demoAssets;
 const loans = [
   { id: "PM001", asset: "TS002", date: "2026-12-03", reason: "Quá hạn trả" },
   { id: "PM002", asset: "TS007", date: "2026-12-05", reason: "Quá hạn trả" },
@@ -73,7 +77,7 @@ function loadState() {
   return fallback;
 }
 
-const state = loadState();
+const state = liveMode ? { bookings: [], borrowed: [], inventory: [] } : loadState();
 
 function saveState() {
   try {
@@ -116,8 +120,11 @@ function emptyRow(message, columns) {
 }
 
 function fillRooms(select, placeholder) {
+  const selected = select.value;
+  select.replaceChildren();
   if (placeholder) select.add(new Option(placeholder, ""));
   for (const [code, name] of rooms) select.add(new Option(`${code} · ${name}`, code));
+  if (rooms.some(([code]) => code === selected)) select.value = selected;
 }
 
 function formatDate(date) {
@@ -125,5 +132,14 @@ function formatDate(date) {
 }
 
 function getBookings(date) {
-  return state.bookings.filter((booking) => booking.date === date);
+  return bookingsOnDate(state.bookings, date);
+}
+
+function bookingsOnDate(bookings, date) {
+  return bookings.filter((booking) => booking.date <= date && (booking.endDate || booking.date) >= date)
+    .map((booking) => ({
+      ...booking,
+      start: booking.date === date ? booking.start : "00:00",
+      end: (booking.endDate || booking.date) === date ? booking.end : "24:00",
+    })).filter((booking) => booking.start < booking.end);
 }

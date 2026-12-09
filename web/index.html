@@ -7,6 +7,7 @@
   <title>LabDesk · Quản lý phòng thí nghiệm</title>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/jsqr-1.4.0.js" defer></script>
+  <script src="tv4/api.js" defer></script>
   <script src="tv4/core.js" defer></script>
   <script src="tv4/schedule.js" defer></script>
   <script src="tv4/booking.js" defer></script>
@@ -14,6 +15,9 @@
   <script src="tv4/qr.js" defer></script>
   <script src="tv4/reports.js" defer></script>
   <script src="tv4/assistant.js" defer></script>
+  <script src="tv4/inventory-api.js" defer></script>
+  <script src="tv4/assistant-api.js" defer></script>
+  <script src="tv4/operations-api.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -31,7 +35,7 @@
   <main id="main" tabindex="-1">
     <header class="topbar">
       <span class="mode"><span aria-hidden="true"></span><span id="mode-text">Dữ liệu mô phỏng</span></span>
-      <label class="role">Vai trò xem thử
+      <label class="role"><span id="role-label">Vai trò xem thử</span>
         <select id="role">
           <option value="chuyen-vien">Chuyên viên tài sản</option>
           <option value="nguoi-dung">Giảng viên / sinh viên</option>
@@ -40,8 +44,16 @@
       </label>
     </header>
     <div class="content">
+      <section id="api-access" class="panel padded api-access" aria-label="Kết nối với backend" hidden>
+        <form id="api-login">
+          <label>Bearer token <input id="api-token" type="password" required autocomplete="off" placeholder="Dán token của tài khoản demo"></label>
+          <button class="primary" type="submit">Kết nối</button>
+        </form>
+        <button id="api-logout" type="button" hidden>Ngắt kết nối</button>
+        <p id="api-status" class="message" role="status"></p>
+      </section>
       <section id="dat-phong" aria-labelledby="booking-title">
-        <header class="page-heading"><h1 id="booking-title">Đặt phòng thí nghiệm</h1><p>Tra lịch theo ngày hoặc tuần, chọn phòng và xem các khung giờ còn trống.</p></header>
+        <header class="page-heading"><h1 id="booking-title">Đặt phòng thí nghiệm</h1><p id="booking-intro">Tra lịch theo ngày hoặc tuần, chọn phòng và xem các khung giờ còn trống.</p></header>
         <dl id="schedule-metrics" class="schedule-metrics" aria-label="Tình hình đặt phòng"></dl>
         <div class="booking-layout">
           <section class="panel" aria-labelledby="schedule-title">
@@ -63,6 +75,7 @@
               </div>
               <p id="schedule-summary" role="status"></p>
             </div>
+            <p id="availability-status" class="message table-note" role="status"></p>
             <div class="table-scroll" tabindex="0" aria-label="Lịch phòng, cuộn ngang để xem các khung giờ"><table><thead id="schedule-header"></thead><tbody id="schedule"></tbody></table></div>
           </section>
           <section class="panel booking-form" aria-labelledby="form-title">
@@ -79,7 +92,7 @@
                   <p>Gợi ý khung giờ trống</p>
                   <div id="booking-slots" class="suggestion-list"></div>
                 </div>
-                <label>Mục đích <input name="purpose" required maxlength="100" placeholder="Ví dụ: Thực hành hệ thống nhúng"></label>
+                <label id="booking-purpose">Mục đích <input name="purpose" required maxlength="100" placeholder="Ví dụ: Thực hành hệ thống nhúng"></label>
                 <button id="booking-submit" class="primary" type="submit">Đặt phòng</button>
               </fieldset>
             </form>
@@ -98,6 +111,7 @@
           </div>
           <div class="table-scroll"><table><thead><tr><th scope="col">Mã</th><th scope="col">Thiết bị</th><th scope="col">Phòng</th><th scope="col">Tình trạng</th><th scope="col">Tem</th></tr></thead><tbody id="assets"></tbody></table></div>
           <div class="pagination"><span id="asset-count"></span><div><button id="asset-prev" type="button">Trang trước</button> <button id="asset-next" type="button">Trang sau</button></div></div>
+          <p id="asset-status" class="message queue-status" role="status"></p>
         </section>
         <section id="inventory" class="panel padded" aria-labelledby="inventory-title">
           <h2 id="inventory-title">Đối chiếu kiểm kê</h2>
@@ -115,17 +129,31 @@
           <div id="scan-list" class="chips" aria-label="Mã đã ghi nhận"></div>
           <button id="reconcile" class="primary" type="button">Đối chiếu</button>
           <button id="save-inventory" type="button" disabled>Lưu kết quả kiểm kê</button>
+          <button id="new-inventory" type="button" hidden>Phiên kiểm kê mới</button>
           <div id="inventory-result" class="results" aria-live="polite"></div>
         </section>
         <section id="inventory-history" class="panel" aria-labelledby="inventory-history-title">
-          <div class="panel-heading"><h2 id="inventory-history-title">Lịch sử kiểm kê</h2></div>
+          <div class="panel-heading"><h2 id="inventory-history-title">Lịch sử kiểm kê</h2><p id="history-scope" class="muted" hidden>Hiển thị các phiên đã hoàn tất của tài khoản. Mã ngoài danh mục chỉ có trong kết quả đối chiếu.</p></div>
+          <p id="inventory-history-status" class="message table-note" role="status"></p>
           <div class="table-scroll"><table><thead><tr><th scope="col">Thời điểm</th><th scope="col">Phòng</th><th scope="col">Đúng vị trí</th><th scope="col">Thiếu</th><th scope="col">Sai vị trí</th><th scope="col">Ngoài danh mục</th></tr></thead><tbody id="inventory-history-rows"></tbody></table></div>
+          <div class="padded" id="inventory-history-actions" hidden><button id="inventory-history-more" type="button">Tải thêm</button></div>
+        </section>
+        <section id="my-loans" class="panel padded" aria-labelledby="loans-title" hidden>
+          <h2 id="loans-title">Phiếu mượn của tôi</h2>
+          <form id="loan-form" class="filters">
+            <label>Mã tài sản <input name="asset_id" placeholder="TS0004" required maxlength="32"></label>
+            <label>Ngày mượn <input name="borrowed" type="date" required></label>
+            <label>Hạn trả <input name="due" type="date" required></label>
+            <button type="submit">Tạo phiếu mượn</button>
+          </form>
+          <p id="loan-status" class="message" role="status"></p>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Tài sản</th><th scope="col">Ngày mượn</th><th scope="col">Hạn trả</th><th scope="col">Thao tác</th></tr></thead><tbody id="loan-rows"></tbody></table></div>
         </section>
       </section>
       <section id="tro-ly" aria-labelledby="assistant-title" hidden>
-        <header class="page-heading"><h1 id="assistant-title">Trợ lý phòng lab</h1><p>Hỏi nội quy, đề nghị đặt phòng hoặc mượn thiết bị.</p></header>
+        <header class="page-heading"><h1 id="assistant-title">Trợ lý phòng lab</h1><p id="assistant-description">Hỏi nội quy, đề nghị đặt phòng hoặc mượn thiết bị.</p></header>
         <section class="panel padded chat-panel" aria-label="Trò chuyện với trợ lý">
-          <p class="muted">Bản mô phỏng dùng câu mẫu. Lịch đặt và phiếu mượn chỉ được ghi sau khi bạn xác nhận.</p>
+          <p id="assistant-intro" class="muted">Bản mô phỏng dùng câu mẫu. Lịch đặt và phiếu mượn chỉ được ghi sau khi bạn xác nhận.</p>
           <div class="chips" id="assistant-examples" aria-label="Câu hỏi mẫu">
             <button type="button" data-question="Đặt LAB01 ngày 07/12/2026 từ 10:00 đến 11:00">Thử đặt phòng</button>
             <button type="button" data-question="Mượn thiết bị TS001">Thử mượn thiết bị</button>
@@ -133,6 +161,9 @@
           </div>
           <div id="assistant-thread" class="chat-thread" role="log" aria-label="Hội thoại"></div>
           <form id="assistant-form">
+            <label id="assistant-mode" hidden>Chế độ
+              <select id="assistant-intent"><option value="lookup">Tra cứu phòng và tài sản</option><option value="action">Đặt phòng, mượn hoặc trả thiết bị</option></select>
+            </label>
             <label for="assistant-message">Tin nhắn</label>
             <div class="chat-input">
               <input id="assistant-message" name="message" required maxlength="180" autocomplete="off" placeholder="Ví dụ: Mượn thiết bị TS001">
@@ -149,9 +180,17 @@
           <p id="queue-status" class="message queue-status" role="status"></p>
           <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Thiết bị</th><th scope="col">Ngoại lệ</th><th scope="col">Hạn trả</th><th scope="col">Trạng thái</th><th scope="col">Xử lý</th></tr></thead><tbody id="exceptions"></tbody></table></div>
         </section>
+        <section id="pending-reminder-panel" class="panel" aria-labelledby="pending-reminder-title" hidden>
+          <div class="panel-heading"><h2 id="pending-reminder-title">Nhắc trả chờ gửi</h2></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Thiết bị</th><th scope="col">Hạn trả</th></tr></thead><tbody id="pending-reminder-rows"></tbody></table></div>
+        </section>
+        <section id="audit-panel" class="panel" aria-labelledby="audit-title" hidden>
+          <div class="panel-heading"><h2 id="audit-title">Nhật ký nghiệp vụ</h2></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Thời điểm</th><th scope="col">Người thực hiện</th><th scope="col">Thao tác</th><th scope="col">Đối tượng</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
+        </section>
       </section>
       <section id="bao-cao" aria-labelledby="report-title" hidden>
-        <header class="page-heading"><h1 id="report-title">Báo cáo sử dụng</h1><p>Hiệu suất phòng và tần suất mượn thiết bị trong kỳ.</p></header>
+        <header class="page-heading"><h1 id="report-title">Báo cáo sử dụng</h1><p id="report-intro">Hiệu suất phòng và tần suất mượn thiết bị trong kỳ.</p></header>
         <section class="panel padded" aria-labelledby="usage-title">
           <div class="panel-heading report-heading"><h2 id="usage-title">Tỷ lệ sử dụng phòng</h2><label class="inline-field">Ngày báo cáo <input id="report-date" type="date" required></label></div>
           <p id="report-definition" class="muted"></p>
@@ -180,6 +219,7 @@
       <div class="qr-info">
         <p id="qr-code" class="qr-code"></p>
         <p id="qr-caption" class="qr-name"></p>
+        <p id="qr-status" class="message" role="status"></p>
         <dl class="qr-metadata">
           <div><dt>Phòng</dt><dd id="qr-room"></dd></div>
           <div class="qr-condition"><dt>Tình trạng</dt><dd id="qr-condition"></dd></div>

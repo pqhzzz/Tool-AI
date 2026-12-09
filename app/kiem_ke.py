@@ -1,7 +1,7 @@
 ﻿"""Inventory session API routes."""
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, StringConstraints
 
 from . import db, db_ops
@@ -40,6 +40,16 @@ def require_session_access(session_id, owner, *, write=False):
 
     if write and row["created_by"] is None:
         raise db_ops.DataError(403, "Phiên kiểm kê không thuộc người dùng này.")
+
+
+@router.get("/api/inventory")
+def list_inventory(
+    owner: Annotated[str, Depends(current_owner)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    """List the authenticated user's completed inventory sessions."""
+    return db_ops.list_completed_inventory(owner, limit=limit, offset=offset)
 
 
 @router.post("/api/inventory", status_code=status.HTTP_201_CREATED)

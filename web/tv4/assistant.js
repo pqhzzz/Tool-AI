@@ -19,11 +19,19 @@ function showActionCard(title, description, confirmAction) {
   confirm.type = cancel.type = "button";
   card.append(element("strong", title), element("p", description), actions, status);
   actions.append(confirm, cancel);
-  confirm.addEventListener("click", () => {
-    const result = confirmAction();
-    status.textContent = result.message;
-    status.classList.toggle("error", !result.ok);
+  confirm.addEventListener("click", async () => {
+    if (confirm.disabled) return;
     confirm.disabled = cancel.disabled = true;
+    status.textContent = "Đang xác nhận…";
+    try {
+      const result = await confirmAction();
+      status.textContent = result.message;
+      status.classList.toggle("error", !result.ok);
+    } catch (error) {
+      status.textContent = error.status === 0 ?
+        "Mất kết nối khi xác nhận. Kiểm tra lịch hoặc phiếu mượn trước khi tạo yêu cầu mới." : error.message;
+      status.classList.add("error");
+    }
     $("#assistant-message").focus();
   });
   cancel.addEventListener("click", () => {

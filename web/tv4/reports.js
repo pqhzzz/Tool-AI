@@ -34,11 +34,12 @@ function minutes(time) {
 }
 
 function renderReport() {
-  const bookings = getBookings(reportDate.value);
+  const bookings = liveMode ? initialBookings.filter((item) => item.date === reportDate.value) : getBookings(reportDate.value);
+  const reportRooms = liveMode ? demoRooms : rooms;
   const totalMinutes = 10 * 60;
-  $("#report-definition").textContent = `Ngày ${formatDate(reportDate.value)} · n = ${rooms.length} phòng. Tỷ lệ = số phút đã đặt / 600 phút mở cửa (08:00–18:00).`;
+  $("#report-definition").textContent = `Ngày ${formatDate(reportDate.value)} · n = ${reportRooms.length} phòng. Tỷ lệ = số phút đã đặt / 600 phút mở cửa (08:00–18:00).`;
   const chartNodes = [];
-  for (const [code] of rooms) {
+  for (const [code] of reportRooms) {
     const duration = bookings.filter((booking) => booking.room === code)
       .reduce((sum, booking) => sum + minutes(booking.end) - minutes(booking.start), 0);
     const percentage = Number((duration / totalMinutes * 100).toFixed(1));
@@ -56,6 +57,7 @@ function renderReport() {
 }
 
 function renderDeviceReport() {
+  const assets = demoAssets;
   $("#loan-definition").textContent = `Kỳ mẫu 08/11–07/12/2026 · n = ${assets.length} thiết bị. Mỗi cột biểu thị số lượt mượn của một thiết bị trong kỳ.`;
   const max = Math.max(4, Math.ceil(Math.max(...assets.map((asset) => asset.loans)) / 4) * 4);
   const rows = [...assets].sort((a, b) => b.loans - a.loans).flatMap((asset) => {
@@ -71,6 +73,6 @@ function renderDeviceReport() {
   const axis = element("div", undefined, "axis");
   for (let step = 0; step <= 4; step += 1) axis.append(element("span", String(step * max / 4)));
   $("#loan-chart").replaceChildren(...rows, axis);
-  const lowUse = assets.filter((asset) => assetCondition(asset) === "Sẵn sàng" && asset.loans <= 1);
+  const lowUse = assets.filter((asset) => (liveMode ? asset.condition : assetCondition(asset)) === "Sẵn sàng" && asset.loans <= 1);
   $("#transfers").replaceChildren(...lowUse.map((asset) => tableRow([asset.name, asset.room, String(asset.loans)])));
 }

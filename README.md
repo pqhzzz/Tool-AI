@@ -26,7 +26,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
-Mở http://127.0.0.1:8000/docs hoặc /api/suc-khoe. Chưa có giao diện nghiệp vụ. Không cần Ollama để chạy test mẫu.
+Mở http://127.0.0.1:8000/docs hoặc /api/suc-khoe. LabDesk ở http://127.0.0.1:8000/labdesk/ sau khi chuẩn bị bộ đọc QR và cấp token theo [hướng dẫn sử dụng](docs/huong_dan_su_dung.md). Không cần Ollama để chạy test mẫu.
 
 ## Thử agent và RAG trong Swagger
 

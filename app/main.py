@@ -3,11 +3,13 @@
 Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 """
 import uuid
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, StringConstraints
 
@@ -127,3 +129,6 @@ def lookup(body: LookupRequest):
         return rag.answer(body.question)
     except (OSError, UnicodeError, KeyError) as exc:
         raise HTTPException(503, "Không đọc được danh mục mô phỏng.") from exc
+
+
+app.mount("/labdesk", StaticFiles(directory=Path(__file__).resolve().parents[1] / "web", html=True), name="labdesk")

@@ -139,6 +139,7 @@ Các thao tác ghi sử dụng transaction SQLite và câu SQL có tham số `?`
 |---|---|---|
 | GET | `/api/suc-khoe` | Kiểm tra trạng thái máy chủ và LLM |
 | GET | `/api/rooms` | Danh sách phòng |
+| GET | `/api/rooms/busy` | Khung giờ bận theo khoảng ngày, không hiển thị người đặt |
 
 ### 4.2. Đặt phòng F2
 
@@ -161,6 +162,7 @@ Các thao tác ghi sử dụng transaction SQLite và câu SQL có tham số `?`
 
 | Method | Endpoint | Chức năng |
 |---|---|---|
+| GET | `/api/inventory` | Danh sách phiên kiểm kê đã hoàn tất của người dùng đăng nhập |
 | POST | `/api/inventory` | Tạo phiên kiểm kê |
 | POST | `/api/inventory/{session_id}/scans` | Ghi nhận quét QR |
 | GET | `/api/inventory/{session_id}` | Xem kết quả đối chiếu |

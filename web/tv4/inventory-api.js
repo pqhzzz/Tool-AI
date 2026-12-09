@@ -2,6 +2,33 @@
 
 let apiInventory;
 let inventoryBusy = false;
+let historyRequest = 0;
+
+async function loadApiInventoryHistory(reset = true) {
+  const request = ++historyRequest;
+  const more = $("#inventory-history-more");
+  const limit = 25;
+  const offset = reset ? 0 : state.inventory.length;
+  more.disabled = true;
+  showMessage("#inventory-history-status", "Đang tải lịch sử kiểm kê…");
+  try {
+    const rows = await apiRequest(`/api/inventory?limit=${limit}&offset=${offset}`);
+    if (request !== historyRequest) return;
+    const entries = rows.map((row) => ({
+      date: row.completed_at, room: row.room_id, found: row.found,
+      missing: row.missing, misplaced: row.misplaced, unexpected: "—",
+    }));
+    state.inventory = reset ? entries : [...state.inventory, ...entries];
+    $("#inventory-history-actions").hidden = rows.length < limit;
+    renderInventoryHistory();
+    showMessage("#inventory-history-status", "");
+  } catch (error) {
+    if (request !== historyRequest) return;
+    showMessage("#inventory-history-status", `Không tải được lịch sử. ${error.message}`, true);
+  } finally {
+    if (request === historyRequest) more.disabled = false;
+  }
+}
 
 function inventoryControls() {
   const locked = inventoryBusy || Boolean(apiInventory);
@@ -20,10 +47,6 @@ function inventorySummary(summary) {
   renderInventoryResults([
     ["Đúng vị trí", found], ["Thiếu", missing], ["Sai vị trí", misplaced], ["Ngoài danh mục (ghi nhận tại UI)", unexpected],
   ]);
-  return {
-    room: apiInventory.room, found: found.length, missing: missing.length,
-    misplaced: misplaced.length, unexpected: unexpected.length,
-  };
 }
 
 async function reconcileApiInventory() {
@@ -82,10 +105,9 @@ async function saveApiInventory() {
       summary = await apiRequest(path);
       if (summary.status !== "completed") throw error;
     }
-    const result = inventorySummary(summary);
+    inventorySummary(summary);
     apiInventory.complete = true;
-    state.inventory.push({ ...result, date: new Date().toISOString() });
-    renderInventoryHistory();
+    void loadApiInventoryHistory();
     showMessage("#inventory-status", `Đã hoàn tất phiên ${apiInventory.id} trên máy chủ.`);
   } catch (error) {
     showMessage("#inventory-status", error.message, true);

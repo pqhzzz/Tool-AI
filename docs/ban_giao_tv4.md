@@ -6,8 +6,8 @@ Chạy thử trên Chrome với FastAPI và SQLite thử nghiệm từ bộ CSV 
 
 | Luồng | Kết quả đã kiểm chứng |
 |---|---|
-| Đặt phòng | Xác thực token, đọc 8 phòng, lưu lượt đặt theo múi giờ Việt Nam. Máy chủ trả lỗi khi khung giờ đã có lượt đặt của tài khoản khác. [Ảnh lỗi trùng lịch](bang-chung-tv4/trung-lich-api.png) |
-| Tài sản và kiểm kê | Tải danh mục 1.500 tài sản, lấy PNG có xác thực, gửi mã quét vào phiên, đọc chênh lệch và hoàn tất phiên trên SQLite. |
+| Đặt phòng | `GET /api/rooms/busy` trả phòng và khung giờ bận chung để vẽ lịch ngày/tuần và gợi ý giờ trống. Máy chủ tiếp tục kiểm tra trùng lúc đặt. [Ảnh lỗi trùng lịch](bang-chung-tv4/trung-lich-api.png) |
+| Tài sản và kiểm kê | Tải danh mục, lấy PNG có xác thực, gửi mã quét, đối chiếu và hoàn tất phiên. `GET /api/inventory` trả số liệu các phiên đã hoàn tất của tài khoản, có phân trang. |
 | Mượn và trả | Tạo phiếu có ngày mượn và hạn trả, xem phiếu của mình, trả thiết bị. |
 | Trợ lý | RAG trả nội dung và nguồn CSV. Khi chạy offline, agent báo chưa khả dụng. Đã thử đặt phòng và mượn với Ollama Qwen2.5 thật. Mỗi thao tác chỉ ghi sau khi xác nhận. Ca Hủy được thử riêng với đề xuất cố định trên máy chủ kiểm thử. |
 | Nhắc trả và ngoại lệ | Chuyên viên tạo nhắc quá hạn, chạy lại không tạo trùng, xem và xử lý ngoại lệ. Tài khoản thường nhận HTTP 403. |
@@ -17,9 +17,7 @@ Xem [hướng dẫn sử dụng](huong_dan_su_dung.md) để mở giao diện, c
 
 ## Giới hạn cần xử lý khi bàn giao chung
 
-- Backend chỉ trả lượt đặt của tài khoản hiện tại. Cần API lịch bận theo phòng để gợi ý giờ trống cho toàn bộ người dùng.
 - API tạo lịch chưa có trường mục đích. Chế độ nối API ẩn ô mục đích.
-- Backend chưa có API liệt kê tất cả phiên kiểm kê. Giao diện hiện giữ danh sách các phiên hoàn tất trong lần mở trang.
 - API không lưu mã tài sản ngoài danh mục vào phiên. Giao diện báo riêng các mã này khi đối chiếu.
 - Danh sách nhắc trả mới là hàng đợi. Phải có xác nhận gửi từ dịch vụ ngoài trước khi đánh dấu đã gửi.
 - Agent chưa lưu hạn trả khi tạo phiếu mượn. Thử trả qua Ollama nhận lỗi đề xuất sai schema. Luồng tạo phiếu có hạn và trả qua biểu mẫu trực tiếp đã chạy được.

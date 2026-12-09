@@ -103,6 +103,7 @@ th[scope="row"] small { color: var(--muted); font-weight: 400; margin-top: 2px; 
 .message { font-size: .92rem; color: var(--muted); line-height: 1.4; }
 .message:empty { display: none; }
 .message.error { color: var(--accent-dark); font-weight: 600; }
+.table-note { padding: 10px 20px; }
 .queue-status { margin: 0 20px 12px; }
 .padded .message { margin: 10px 0; }
 .chips, .results { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }

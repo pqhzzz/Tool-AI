@@ -125,8 +125,11 @@ function renderInventoryResults(results) {
 }
 
 function renderInventoryHistory() {
-  const formatter = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" });
-  const rows = [...state.inventory].reverse().map((item) => tableRow([
+  const formatter = new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "short", timeStyle: "short", ...(liveMode && { timeZone: "Asia/Ho_Chi_Minh" }),
+  });
+  const entries = liveMode ? state.inventory : [...state.inventory].reverse();
+  const rows = entries.map((item) => tableRow([
     formatter.format(new Date(item.date)), item.room, item.found, item.missing, item.misplaced, item.unexpected,
   ]));
   $("#inventory-history-rows").replaceChildren(...(rows.length ? rows : [emptyRow("Chưa lưu lượt kiểm kê nào.", 6)]));

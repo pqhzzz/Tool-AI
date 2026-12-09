@@ -15,7 +15,7 @@ Tùy chọn **Góc nhìn giao diện** dùng để chọn màn hình. Máy chủ
 
 ## Đặt phòng
 
-Mở **Đặt phòng**, chọn phòng, ngày và giờ, rồi bấm **Đặt phòng**. Lịch hiển thị các lượt của chính tài khoản theo giờ Việt Nam. Máy chủ kiểm tra xung đột với mọi lịch hiện có khi bạn gửi yêu cầu. Khi báo trùng, chọn giờ khác hoặc đổi phòng. Form giữ giờ đã nhập để bạn sửa.
+Mở **Đặt phòng** để xem lịch bận chung theo ngày hoặc tuần, theo giờ Việt Nam. Lịch chỉ hiển thị phòng và khung giờ đã có người đặt. Chọn phòng và ngày để xem các khung nguyên giờ còn trống trong khoảng 08:00–18:00. Bạn cũng có thể nhập giờ trực tiếp rồi bấm **Đặt phòng**. Máy chủ kiểm tra trùng tại thời điểm đặt và giữ giờ đã nhập để bạn sửa nếu có xung đột.
 
 ![Đặt phòng qua backend](anh-giao-dien/dat-phong.png)
 
@@ -24,7 +24,7 @@ Mở **Đặt phòng**, chọn phòng, ngày và giờ, rồi bấm **Đặt ph�
 1. Mở **Tài sản & kiểm kê**. Tìm theo mã, loại thiết bị hoặc lọc theo phòng và tình trạng. Chọn **Xem QR** để lấy tem PNG từ máy chủ.
 2. Chọn phòng kiểm kê. Dùng **Mở camera**, **Chọn ảnh QR** hoặc nhập mã. Trên điện thoại cần mở LabDesk qua HTTPS và cho phép dùng camera.
 3. Bấm **Đối chiếu** để gửi các mã lên một phiên kiểm kê. Kết quả hiển thị tài sản đúng vị trí, thiếu và sai vị trí. Mã ngoài danh mục được liệt kê trong giao diện.
-4. Bấm **Lưu kết quả kiểm kê** để hoàn tất phiên trên máy chủ. Chọn **Phiên kiểm kê mới** khi muốn đổi lượt. Bảng lịch sử trên trang hiển thị các phiên hoàn tất kể từ lúc mở trang.
+4. Bấm **Lưu kết quả kiểm kê** để hoàn tất phiên trên máy chủ. Chọn **Phiên kiểm kê mới** khi muốn đổi lượt. Bảng lịch sử hiển thị các phiên đã hoàn tất của tài khoản, kể cả sau khi tải lại trang và kết nối lại. Bấm **Tải thêm** để xem các phiên cũ hơn.
 5. Trong **Phiếu mượn của tôi**, nhập mã tài sản, ngày mượn và hạn trả để tạo phiếu. Chọn **Trả thiết bị** khi đã trả.
 
 Nếu camera chưa mở được, dùng **Chọn ảnh QR** hoặc nhập mã. Nếu mất kết nối sau khi gửi một phần phiên kiểm kê, bấm **Đối chiếu** lại để gửi tiếp phần còn thiếu.

@@ -43,6 +43,7 @@ async function requestApiBooking(booking) {
     },
   });
   addBooking({ ...booking, id, purpose: "Lượt đặt của bạn" });
+  void refreshAvailability();
 }
 
 async function submitBooking(event) {
@@ -80,6 +81,7 @@ async function submitBooking(event) {
     showMessage("#booking-status", `Đã đặt ${booking.room} trong bản mô phỏng.${result.saved ? "" : " Trình duyệt chỉ giữ lịch đến khi tải lại."}`);
   } catch (error) {
     showMessage("#booking-status", error.message, true);
+    if (error.status === 409) void refreshAvailability();
   } finally {
     bookingFields.disabled = false;
     bookingForm.removeAttribute("aria-busy");

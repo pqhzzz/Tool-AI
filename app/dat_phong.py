@@ -28,6 +28,17 @@ def get_rooms():
     return db_ops.list_rooms()
 
 
+@router.get("/api/rooms/busy")
+def get_busy_slots(
+    owner: Annotated[str, Depends(current_owner)],
+    from_date: str,
+    to_date: str,
+    room_id: str | None = None,
+):
+    """Return anonymous busy slots for an inclusive date range in Vietnam time."""
+    return db_ops.list_busy_slots(from_date, to_date, room_id=room_id)
+
+
 @router.get("/api/bookings")
 def get_bookings(
     owner: Annotated[str, Depends(current_owner)],

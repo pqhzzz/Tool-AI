@@ -1,5 +1,8 @@
 "use strict";
 
+let availability = new Map();
+let availabilityRequest = 0;
+
 function datesInWeek(date) {
   const monday = new Date(`${date}T00:00:00Z`);
   monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
@@ -14,6 +17,54 @@ function timeText(value) {
   return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
 }
 
+function scheduleDates() {
+  return $("#schedule-mode").value === "week" ? datesInWeek(scheduleDate.value) : [scheduleDate.value];
+}
+
+function scheduleBookings(date) {
+  return liveMode ? availability.get(date) || [] : getBookings(date);
+}
+
+function updateSchedule() {
+  if (liveMode && apiToken) {
+    void refreshAvailability();
+    return;
+  }
+  renderSchedule();
+  renderBookingSuggestions();
+}
+
+async function refreshAvailability() {
+  const request = ++availabilityRequest;
+  const dates = scheduleDates();
+  const formDate = bookingForm.elements.date.value;
+  const ranges = [dates];
+  if (formDate && !dates.includes(formDate)) ranges.push([formDate]);
+  availability = new Map();
+  showMessage("#availability-status", "Đang tải lịch bận chung…");
+  renderSchedule();
+  renderBookingSuggestions();
+  try {
+    const batches = await Promise.all(ranges.map((range) => {
+      const query = new URLSearchParams({ from_date: range[0], to_date: range.at(-1) });
+      return apiRequest(`/api/rooms/busy?${query}`);
+    }));
+    if (request !== availabilityRequest) return;
+    for (const [index, range] of ranges.entries()) {
+      const slots = batches[index].map((row) => ({
+        ...apiBooking(row), purpose: "Đã có lịch", slotKey: `${row.room_id}/${row.start}/${row.end}`,
+      }));
+      for (const date of range) availability.set(date, bookingsOnDate(slots, date));
+    }
+    showMessage("#availability-status", "");
+  } catch (error) {
+    if (request !== availabilityRequest) return;
+    showMessage("#availability-status", `Không tải được lịch bận. ${error.message}`, true);
+  }
+  renderSchedule();
+  renderBookingSuggestions();
+}
+
 function selectRoomForBooking(code) {
   if (bookingFields.disabled) return;
   bookingForm.elements.room.value = code;
@@ -26,9 +77,10 @@ function selectRoomForBooking(code) {
 function renderBookingSuggestions() {
   const room = bookingForm.elements.room.value;
   const date = bookingForm.elements.date.value;
-  $("#booking-suggestions").hidden = liveMode || !room || !date;
-  if (liveMode || !room || !date) return;
-  const bookings = getBookings(date).filter((booking) => booking.room === room);
+  const ready = room && date && (!liveMode || availability.has(date));
+  $("#booking-suggestions").hidden = !ready;
+  if (!ready) return;
+  const bookings = scheduleBookings(date).filter((booking) => booking.room === room);
   const options = [];
   for (let start = 8 * 60; start < 18 * 60; start += 60) {
     const end = start + 60;
@@ -43,16 +95,16 @@ function renderBookingSuggestions() {
       bookingForm.elements.start.value = start;
       bookingForm.elements.end.value = end;
       showMessage("#booking-status", "");
-      bookingForm.elements.purpose.focus();
+      (liveMode ? bookingForm.elements.start : bookingForm.elements.purpose).focus();
     });
     return button;
   });
   $("#booking-slots").replaceChildren(...(buttons.length ? buttons : [element("span", "Không còn khung nguyên giờ trong ngày.")]));
 }
 
-function scheduleTimeline(bookings) {
+function scheduleTimeline(bookings, loaded) {
   const track = element("div", undefined, "timeline");
-  const emptyLabel = liveMode ? "Chưa có lượt đặt của bạn" : "Chưa có lịch";
+  const emptyLabel = loaded ? "Chưa có lịch" : "Chưa có dữ liệu lịch";
   if (!bookings.length) track.append(element("span", emptyLabel, "timeline-empty"));
   const firstMinute = liveMode ? 0 : 480;
   const minutesPerPercent = liveMode ? 14.4 : 6;
@@ -70,15 +122,16 @@ function scheduleTimeline(bookings) {
 
 function renderSchedule() {
   const weekView = $("#schedule-mode").value === "week";
-  const dates = weekView ? datesInWeek(scheduleDate.value) : [scheduleDate.value];
-  const bookings = dates.flatMap(getBookings);
+  const dates = scheduleDates();
+  const bookings = dates.flatMap(scheduleBookings);
+  const loaded = !liveMode || dates.every((date) => availability.has(date));
   const bookedRooms = new Set(bookings.map((booking) => booking.room));
   const period = weekView ? `${formatDate(dates[0])} – ${formatDate(dates.at(-1))}` : formatDate(dates[0]);
   const label = weekView ? "tuần" : "ngày";
   const metrics = [
     ["Phòng thí nghiệm", rooms.length],
-    [liveMode ? `Lượt bạn đặt trong ${label}` : `Lượt đặt trong ${label}`, bookings.length],
-    liveMode ? ["Số phòng bạn đã đặt", bookedRooms.size] : [`Phòng chưa có lịch trong ${label}`, rooms.length - bookedRooms.size],
+    [`Lượt đặt trong ${label}`, loaded ? (liveMode ? new Set(bookings.map((booking) => booking.slotKey)).size : bookings.length) : "—"],
+    [`Phòng chưa có lịch trong ${label}`, loaded ? rooms.length - bookedRooms.size : "—"],
   ].map(([name, value]) => {
     const metric = element("div");
     metric.append(element("dt", name), element("dd", value));
@@ -117,9 +170,9 @@ function renderSchedule() {
     button.addEventListener("click", () => selectRoomForBooking(code));
     roomLabel.append(button, element("small", name));
     const dayCells = dates.map((date) => {
-      const daily = bookings.filter((booking) => booking.room === code && booking.date === date);
+      const daily = scheduleBookings(date).filter((booking) => booking.room === code);
       daily.sort((a, b) => a.start.localeCompare(b.start));
-      if (!weekView) return scheduleTimeline(daily);
+      if (!weekView) return scheduleTimeline(daily, loaded);
       const times = element("div");
       for (const booking of daily) {
         const time = `${booking.start}–${booking.end}`;

@@ -75,6 +75,7 @@
               </div>
               <p id="schedule-summary" role="status"></p>
             </div>
+            <p id="availability-status" class="message table-note" role="status"></p>
             <div class="table-scroll" tabindex="0" aria-label="Lịch phòng, cuộn ngang để xem các khung giờ"><table><thead id="schedule-header"></thead><tbody id="schedule"></tbody></table></div>
           </section>
           <section class="panel booking-form" aria-labelledby="form-title">
@@ -132,8 +133,10 @@
           <div id="inventory-result" class="results" aria-live="polite"></div>
         </section>
         <section id="inventory-history" class="panel" aria-labelledby="inventory-history-title">
-          <div class="panel-heading"><h2 id="inventory-history-title">Lịch sử kiểm kê</h2><p id="history-scope" class="muted" hidden>Chỉ hiển thị các phiên hoàn tất trong lần mở trang này.</p></div>
+          <div class="panel-heading"><h2 id="inventory-history-title">Lịch sử kiểm kê</h2><p id="history-scope" class="muted" hidden>Hiển thị các phiên đã hoàn tất của tài khoản. Mã ngoài danh mục chỉ có trong kết quả đối chiếu.</p></div>
+          <p id="inventory-history-status" class="message table-note" role="status"></p>
           <div class="table-scroll"><table><thead><tr><th scope="col">Thời điểm</th><th scope="col">Phòng</th><th scope="col">Đúng vị trí</th><th scope="col">Thiếu</th><th scope="col">Sai vị trí</th><th scope="col">Ngoài danh mục</th></tr></thead><tbody id="inventory-history-rows"></tbody></table></div>
+          <div class="padded" id="inventory-history-actions" hidden><button id="inventory-history-more" type="button">Tải thêm</button></div>
         </section>
         <section id="my-loans" class="panel padded" aria-labelledby="loans-title" hidden>
           <h2 id="loans-title">Phiếu mượn của tôi</h2>

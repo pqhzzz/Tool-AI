@@ -1,7 +1,7 @@
 """Core database operations for CK10."""
 import sqlite3
 from uuid import uuid4
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from . import db
 
@@ -112,6 +112,26 @@ def list_bookings(*, room_id=None, owner=None):
 
     with db.connection() as conn:
         rows = conn.execute(sql, params).fetchall()
+    return [dict(row) for row in rows]
+
+
+def list_busy_slots(from_date, to_date, *, room_id=None):
+    first = date.fromisoformat(_iso_date(from_date, "from_date"))
+    last = date.fromisoformat(_iso_date(to_date, "to_date"))
+    if last < first or first == date.min or last == date.max:
+        raise DataError(422, "Khoảng ngày xem lịch không hợp lệ.")
+    vietnam = timezone(timedelta(hours=7))
+    start = datetime.combine(first, time.min, vietnam)
+    end = datetime.combine(last + timedelta(days=1), time.min, vietnam)
+    bounds = tuple(stamp.astimezone(timezone.utc).isoformat(timespec="microseconds")
+                   for stamp in (end, start))
+    sql = "SELECT room AS room_id, start, end FROM bookings WHERE start < ? AND end > ?"
+    params = list(bounds)
+    if room_id is not None:
+        sql += " AND room = ?"
+        params.append(room_id)
+    with db.connection() as conn:
+        rows = conn.execute(sql + " ORDER BY start, room", params).fetchall()
     return [dict(row) for row in rows]
 
 
@@ -368,6 +388,35 @@ def get_inventory_summary(session_id):
     """Read missing and wrong-room assets without using evaluation labels."""
     with db.connection() as conn:
         return _inventory_summary(conn, session_id)
+
+
+def list_completed_inventory(owner, *, limit=50, offset=0):
+    """List completed sessions owned by the caller, with reconciliation counts."""
+    sql = """
+        WITH recent AS (
+            SELECT session_id, room_id, completed_at
+            FROM inventory_sessions
+            WHERE created_by = ? AND status = 'completed'
+            ORDER BY completed_at DESC, session_id DESC
+            LIMIT ? OFFSET ?
+        )
+        SELECT r.session_id, r.room_id, r.completed_at,
+               COUNT(CASE WHEN a.room = s.scanned_room THEN 1 END) AS found,
+               COUNT(CASE WHEN a.room <> s.scanned_room THEN 1 END) AS misplaced,
+               (SELECT COUNT(*) FROM assets expected
+                WHERE expected.room = r.room_id AND NOT EXISTS (
+                    SELECT 1 FROM inventory_scans seen
+                    WHERE seen.session_id = r.session_id AND seen.asset_id = expected.id
+                )) AS missing
+        FROM recent r
+        LEFT JOIN inventory_scans s ON s.session_id = r.session_id
+        LEFT JOIN assets a ON a.id = s.asset_id
+        GROUP BY r.session_id, r.room_id, r.completed_at
+        ORDER BY r.completed_at DESC, r.session_id DESC
+    """
+    with db.connection() as conn:
+        rows = conn.execute(sql, (owner, limit, offset)).fetchall()
+    return [dict(row) for row in rows]
 
 
 def complete_inventory_session(session_id):

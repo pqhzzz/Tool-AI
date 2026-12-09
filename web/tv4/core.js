@@ -132,7 +132,11 @@ function formatDate(date) {
 }
 
 function getBookings(date) {
-  return state.bookings.filter((booking) => booking.date <= date && (booking.endDate || booking.date) >= date)
+  return bookingsOnDate(state.bookings, date);
+}
+
+function bookingsOnDate(bookings, date) {
+  return bookings.filter((booking) => booking.date <= date && (booking.endDate || booking.date) >= date)
     .map((booking) => ({
       ...booking,
       start: booking.date === date ? booking.start : "00:00",

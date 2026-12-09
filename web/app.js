@@ -24,8 +24,10 @@ function openPage() {
     if (apiToken) {
       void loadApiAssets();
       void loadApiLoans();
+      if (staff) void loadApiInventoryHistory();
     }
   }
+  if (liveMode && page === "dat-phong" && apiToken) updateSchedule();
   if (liveMode && page === "ngoai-le") {
     void loadApiQueue();
     void loadApiAudit();
@@ -47,10 +49,9 @@ reportDate.value = demoDate;
 scheduleDate.addEventListener("change", () => {
   if (!scheduleDate.value) scheduleDate.value = firstScheduleDate;
   if (!bookingFields.disabled) bookingForm.elements.date.value = scheduleDate.value;
-  renderSchedule();
-  renderBookingSuggestions();
+  updateSchedule();
 });
-$("#schedule-mode").addEventListener("change", renderSchedule);
+$("#schedule-mode").addEventListener("change", updateSchedule);
 $("#schedule-room").addEventListener("change", renderSchedule);
 for (const [selector, direction] of [["#schedule-prev", -1], ["#schedule-next", 1]]) {
   $(selector).addEventListener("click", () => {
@@ -62,7 +63,7 @@ for (const [selector, direction] of [["#schedule-prev", -1], ["#schedule-next", 
   });
 }
 bookingForm.elements.room.addEventListener("change", renderBookingSuggestions);
-bookingForm.elements.date.addEventListener("change", renderBookingSuggestions);
+bookingForm.elements.date.addEventListener("change", updateSchedule);
 reportDate.addEventListener("change", () => {
   if (!reportDate.value) reportDate.value = demoDate;
   renderReport();
@@ -94,6 +95,7 @@ $("#inventory-room").addEventListener("change", () => {
 $("#reconcile").addEventListener("click", liveMode ? reconcileApiInventory : reconcile);
 $("#save-inventory").addEventListener("click", liveMode ? saveApiInventory : saveInventory);
 $("#new-inventory").addEventListener("click", resetApiInventory);
+$("#inventory-history-more").addEventListener("click", () => void loadApiInventoryHistory(false));
 $("#camera-start").addEventListener("click", startCamera);
 $("#camera-stop").addEventListener("click", stopCamera);
 $("#qr-photo-start").addEventListener("click", () => $("#qr-photo").click());

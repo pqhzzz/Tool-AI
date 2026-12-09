@@ -64,6 +64,7 @@ function replaceApiBookings(rows) {
 
 async function refreshApiBookings() {
   replaceApiBookings(await apiRequest("/api/bookings"));
+  void refreshAvailability();
 }
 
 async function loadApiRooms() {
@@ -128,10 +129,12 @@ function setupApiMode() {
   $("#api-access").hidden = false;
   $("#mode-text").textContent = "Đang dùng backend";
   $("#role-label").textContent = "Góc nhìn giao diện";
-  $("#booking-intro").textContent = "Lịch chỉ hiển thị lượt đặt của bạn. Khi gửi, máy chủ kiểm tra trùng với lịch chung.";
+  $("#booking-intro").textContent = "Xem lịch bận chung theo ngày hoặc tuần. Khung giờ hiển thị theo giờ Việt Nam.";
+  showMessage("#availability-status", "Kết nối bằng token để xem lịch bận chung.");
   $("#booking-purpose").hidden = true;
   bookingForm.elements.purpose.required = false;
   $("#history-scope").hidden = false;
+  showMessage("#inventory-history-status", "Kết nối bằng token để xem lịch sử kiểm kê.");
   inventoryForm.elements.code.placeholder = "Ví dụ: TS0001";
   $("#report-intro").textContent = "Số liệu minh họa. API báo cáo toàn hệ thống đang chờ tích hợp.";
   $("#api-login").addEventListener("submit", connectApi);

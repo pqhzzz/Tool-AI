@@ -19,16 +19,33 @@ function openPage() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  if (liveMode && page === "tai-san") {
+    inventoryControls();
+    if (apiToken) {
+      void loadApiAssets();
+      void loadApiLoans();
+    }
+  }
+  if (liveMode && page === "ngoai-le") {
+    void loadApiQueue();
+    void loadApiAudit();
+  }
 }
 
-fillRooms(bookingForm.elements.room, "Chọn phòng");
-if (demoNetworkFailure) $("#mode-text").textContent = "Dữ liệu mô phỏng · thử lỗi mạng";
-fillRooms($("#schedule-room"), "Tất cả phòng");
-fillRooms($("#asset-room"), "Tất cả phòng");
-fillRooms($("#inventory-room"));
-scheduleDate.value = reportDate.value = bookingForm.elements.date.value = demoDate;
+function fillRoomSelectors() {
+  fillRooms(bookingForm.elements.room, "Chọn phòng");
+  fillRooms($("#schedule-room"), "Tất cả phòng");
+  fillRooms($("#asset-room"), "Tất cả phòng");
+  fillRooms($("#inventory-room"));
+}
+
+fillRoomSelectors();
+if (!liveMode && demoNetworkFailure) $("#mode-text").textContent = "Dữ liệu mô phỏng · thử lỗi mạng";
+const firstScheduleDate = liveMode ? labStamp().date : demoDate;
+scheduleDate.value = bookingForm.elements.date.value = firstScheduleDate;
+reportDate.value = demoDate;
 scheduleDate.addEventListener("change", () => {
-  if (!scheduleDate.value) scheduleDate.value = demoDate;
+  if (!scheduleDate.value) scheduleDate.value = firstScheduleDate;
   if (!bookingFields.disabled) bookingForm.elements.date.value = scheduleDate.value;
   renderSchedule();
   renderBookingSuggestions();
@@ -60,6 +77,7 @@ for (const id of ["#asset-search", "#asset-room", "#asset-condition"]) {
 $("#asset-prev").addEventListener("click", () => { assetPage -= 1; renderAssets(); });
 $("#asset-next").addEventListener("click", () => { assetPage += 1; renderAssets(); });
 $("#print-qr").addEventListener("click", () => window.print());
+$("#qr-dialog").addEventListener("close", releaseQr);
 inventoryForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const field = inventoryForm.elements.code;
@@ -73,18 +91,20 @@ $("#inventory-room").addEventListener("change", () => {
   renderScanned();
   showMessage("#inventory-status", "Đã đổi phòng kiểm kê.");
 });
-$("#reconcile").addEventListener("click", reconcile);
-$("#save-inventory").addEventListener("click", saveInventory);
+$("#reconcile").addEventListener("click", liveMode ? reconcileApiInventory : reconcile);
+$("#save-inventory").addEventListener("click", liveMode ? saveApiInventory : saveInventory);
+$("#new-inventory").addEventListener("click", resetApiInventory);
 $("#camera-start").addEventListener("click", startCamera);
 $("#camera-stop").addEventListener("click", stopCamera);
 $("#qr-photo-start").addEventListener("click", () => $("#qr-photo").click());
 $("#qr-photo").addEventListener("change", readQrPhoto);
-$("#run-reminders").addEventListener("click", runReminders);
-$("#queue-filter").addEventListener("change", renderExceptions);
+$("#run-reminders").addEventListener("click", liveMode ? runApiReminders : runReminders);
+$("#queue-filter").addEventListener("change", liveMode ? loadApiQueue : renderExceptions);
 $("#assistant-examples").addEventListener("click", (event) => {
-  const question = event.target.closest("[data-question]")?.dataset.question;
-  if (question) {
-    $("#assistant-message").value = question;
+  const example = event.target.closest("[data-question]");
+  if (example) {
+    if (liveMode) $("#assistant-intent").value = example.dataset.intent;
+    $("#assistant-message").value = example.dataset.question;
     $("#assistant-message").focus();
   }
 });
@@ -94,7 +114,8 @@ $("#assistant-form").addEventListener("submit", (event) => {
   const text = input.value.trim();
   if (!text) return;
   input.value = "";
-  handleAssistantMessage(text);
+  if (liveMode) void handleApiAssistant(text);
+  else handleAssistantMessage(text);
 });
 role.addEventListener("change", openPage);
 window.addEventListener("hashchange", openPage);
@@ -103,7 +124,14 @@ renderSchedule();
 renderAssets();
 renderScanned();
 renderInventoryHistory();
-renderExceptions();
+if (!liveMode) renderExceptions();
 renderReport();
-appendMessage("Trợ lý", "Bạn muốn đặt phòng, mượn thiết bị hay hỏi nội quy?");
+if (liveMode) {
+  setupApiMode();
+  setupApiOperations();
+  configureApiAssistant();
+  appendMessage("Trợ lý", "Bạn muốn tra cứu danh mục hay gửi yêu cầu đặt phòng, mượn hoặc trả thiết bị?");
+} else {
+  appendMessage("Trợ lý", "Bạn muốn đặt phòng, mượn thiết bị hay hỏi nội quy?");
+}
 openPage();

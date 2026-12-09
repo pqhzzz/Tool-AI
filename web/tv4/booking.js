@@ -4,7 +4,7 @@ function bookingError(booking) {
   if (booking.start >= booking.end) {
     return "Giờ kết thúc phải sau giờ bắt đầu.";
   }
-  if (booking.start < "08:00" || booking.end > "18:00") {
+  if (!liveMode && (booking.start < "08:00" || booking.end > "18:00")) {
     return "Chọn khung giờ trong khoảng 08:00–18:00 của bản mô phỏng.";
   }
   const overlaps = getBookings(booking.date).some((existing) =>
@@ -14,7 +14,7 @@ function bookingError(booking) {
 
 function addBooking(booking) {
   state.bookings.push(booking);
-  const saved = saveState();
+  const saved = liveMode || saveState();
   scheduleDate.value = booking.date;
   bookingForm.elements.date.value = booking.date;
   renderSchedule();
@@ -34,12 +34,23 @@ async function requestDemoBooking(booking) {
   return { saved: addBooking(booking) };
 }
 
+async function requestApiBooking(booking) {
+  const { booking_id: id } = await apiRequest("/api/bookings", {
+    body: {
+      room_id: booking.room,
+      start: `${booking.date}T${booking.start}:00+07:00`,
+      end: `${booking.date}T${booking.end}:00+07:00`,
+    },
+  });
+  addBooking({ ...booking, id, purpose: "Lượt đặt của bạn" });
+}
+
 async function submitBooking(event) {
   event.preventDefault();
   if (bookingFields.disabled) return;
   const booking = Object.fromEntries(new FormData(bookingForm));
   booking.purpose = booking.purpose.trim();
-  if (!booking.purpose) {
+  if (!liveMode && !booking.purpose) {
     showMessage("#booking-status", "Nhập mục đích sử dụng.", true);
     bookingForm.elements.purpose.focus();
     return;
@@ -55,6 +66,11 @@ async function submitBooking(event) {
   submit.textContent = "Đang gửi…";
   showMessage("#booking-status", "Đang gửi yêu cầu đặt phòng.");
   try {
+    if (liveMode) {
+      await requestApiBooking(booking);
+      showMessage("#booking-status", `Đã đặt ${booking.room} trên hệ thống.`);
+      return;
+    }
     const result = await requestDemoBooking(booking);
     if (result.message) {
       showMessage("#booking-status", result.message, true);
@@ -62,6 +78,8 @@ async function submitBooking(event) {
     }
     bookingForm.elements.purpose.value = "";
     showMessage("#booking-status", `Đã đặt ${booking.room} trong bản mô phỏng.${result.saved ? "" : " Trình duyệt chỉ giữ lịch đến khi tải lại."}`);
+  } catch (error) {
+    showMessage("#booking-status", error.message, true);
   } finally {
     bookingFields.disabled = false;
     bookingForm.removeAttribute("aria-busy");

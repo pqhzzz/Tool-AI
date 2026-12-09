@@ -26,8 +26,8 @@ function selectRoomForBooking(code) {
 function renderBookingSuggestions() {
   const room = bookingForm.elements.room.value;
   const date = bookingForm.elements.date.value;
-  $("#booking-suggestions").hidden = !room || !date;
-  if (!room || !date) return;
+  $("#booking-suggestions").hidden = liveMode || !room || !date;
+  if (liveMode || !room || !date) return;
   const bookings = getBookings(date).filter((booking) => booking.room === room);
   const options = [];
   for (let start = 8 * 60; start < 18 * 60; start += 60) {
@@ -52,12 +52,15 @@ function renderBookingSuggestions() {
 
 function scheduleTimeline(bookings) {
   const track = element("div", undefined, "timeline");
-  if (!bookings.length) track.append(element("span", "Chưa có lịch", "timeline-empty"));
+  const emptyLabel = liveMode ? "Chưa có lượt đặt của bạn" : "Chưa có lịch";
+  if (!bookings.length) track.append(element("span", emptyLabel, "timeline-empty"));
+  const firstMinute = liveMode ? 0 : 480;
+  const minutesPerPercent = liveMode ? 14.4 : 6;
   for (const booking of bookings) {
     const slot = element("span", `${booking.start}–${booking.end} · ${booking.purpose}`, "timeline-slot");
     slot.title = slot.textContent;
-    const left = (minutes(booking.start) - 480) / 6;
-    const width = (minutes(booking.end) - minutes(booking.start)) / 6;
+    const left = (minutes(booking.start) - firstMinute) / minutesPerPercent;
+    const width = (minutes(booking.end) - minutes(booking.start)) / minutesPerPercent;
     slot.style.setProperty("--slot-left", `${left}%`);
     slot.style.setProperty("--slot-width", `${width}%`);
     track.append(slot);
@@ -74,8 +77,8 @@ function renderSchedule() {
   const label = weekView ? "tuần" : "ngày";
   const metrics = [
     ["Phòng thí nghiệm", rooms.length],
-    [`Lượt đặt trong ${label}`, bookings.length],
-    [`Phòng chưa có lịch trong ${label}`, rooms.length - bookedRooms.size],
+    [liveMode ? `Lượt bạn đặt trong ${label}` : `Lượt đặt trong ${label}`, bookings.length],
+    liveMode ? ["Số phòng bạn đã đặt", bookedRooms.size] : [`Phòng chưa có lịch trong ${label}`, rooms.length - bookedRooms.size],
   ].map(([name, value]) => {
     const metric = element("div");
     metric.append(element("dt", name), element("dd", value));
@@ -96,8 +99,10 @@ function renderSchedule() {
   } else {
     const timelineHeading = makeHeading();
     const axis = element("div", undefined, "timeline-axis");
-    for (const time of ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"]) axis.append(element("span", time));
-    timelineHeading.setAttribute("aria-label", "Lịch từ 08:00 đến 18:00");
+    const times = liveMode ? ["00:00", "06:00", "12:00", "18:00", "24:00"] :
+      ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"];
+    for (const time of times) axis.append(element("span", time));
+    timelineHeading.setAttribute("aria-label", `Lịch từ ${times[0]} đến ${times.at(-1)}`);
     timelineHeading.append(axis);
   }
   $("#schedule-header").replaceChildren(header);

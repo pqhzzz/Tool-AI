@@ -363,10 +363,24 @@ def _inventory_summary(conn, session_id):
         SELECT s.asset_id, a.room AS expected_room, s.scanned_room
         FROM inventory_scans s
         JOIN assets a ON a.id=s.asset_id
-        WHERE s.session_id=? AND a.room<>s.scanned_room
+        WHERE s.session_id=? AND a.room=? AND a.room<>s.scanned_room
         ORDER BY s.asset_id
         """,
-        (session_id,),
+        (session_id, session["room_id"]),
+    ).fetchall()
+
+    # Assets scanned in this room but registered to another room.
+    extra_assets = conn.execute(
+        """
+        SELECT s.asset_id
+        FROM inventory_scans s
+        JOIN assets a ON a.id=s.asset_id
+        WHERE s.session_id=?
+          AND s.scanned_room=?
+          AND a.room<>?
+        ORDER BY s.asset_id
+        """,
+        (session_id, session["room_id"], session["room_id"]),
     ).fetchall()
 
     scanned_count = conn.execute(
@@ -379,13 +393,14 @@ def _inventory_summary(conn, session_id):
         "room_id": session["room_id"],
         "status": session["status"],
         "scanned_count": scanned_count,
+        "extra_asset_ids": [row["asset_id"] for row in extra_assets],
         "missing_asset_ids": [row["id"] for row in missing],
         "wrong_room": [dict(row) for row in wrong_room],
     }
 
 
 def get_inventory_summary(session_id):
-    """Read missing and wrong-room assets without using evaluation labels."""
+    """Read missing, extra and wrong-room assets without evaluation labels."""
     with db.connection() as conn:
         return _inventory_summary(conn, session_id)
 

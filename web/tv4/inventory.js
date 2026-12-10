@@ -1,7 +1,7 @@
 "use strict";
 
 function assetCondition(asset) {
-  return state.borrowed.includes(asset.code) ? "Đang mượn" : asset.condition;
+  return !liveMode && state.borrowed.includes(asset.code) ? "Đang mượn" : asset.condition;
 }
 
 let qrObjectUrl;

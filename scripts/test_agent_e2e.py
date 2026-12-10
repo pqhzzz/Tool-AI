@@ -1,6 +1,7 @@
 """Chạy: python -m pytest -q scripts/test_agent_e2e.py (SQLite tạm, Ollama giả lập)."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -77,6 +78,42 @@ def test_confirm_rolls_back_business_write_and_token_when_audit_fails(api):
     assert not any(event["action"] == "agent.confirmed" for event in list_audit_log())
     assert confirm(token).status_code == 200
     assert sum(event["action"] == "agent.confirmed" for event in list_audit_log()) == 1
+
+
+@pytest.mark.parametrize("action", ["create_booking", "create_loan"])
+def test_agent_confirmation_races_direct_backend_write(api, action):
+    propose, confirm, chat = api
+    reader = {"Authorization": "Bearer " + agent_store.provision("B")}
+    barrier = Barrier(2)
+    before = snapshot()
+    if action == "create_booking":
+        path, body, token = "/api/bookings", SLOT, propose().json()["token"]
+    else:
+        args = {"asset_id": "TS0004"}
+        chat.return_value = model(action, args)
+        path, body = "/api/loans", {**args, "borrowed": "2027-12-08", "due": "2027-12-15"}
+        token = propose("Mượn TS0004").json()["token"]
+
+    def race(operation):
+        barrier.wait(timeout=10)
+        return operation().status_code
+
+    with TestClient(app) as client, ThreadPoolExecutor(max_workers=2) as pool:
+        agent_write = pool.submit(race, lambda: confirm(token))
+        direct_write = pool.submit(race, lambda: client.post(path, headers=reader, json=body))
+        agent_status, direct_status = agent_write.result(), direct_write.result()
+        assert (agent_status, direct_status) in {(200, 409), (409, 201)}
+        if action == "create_booking":
+            slots = client.get("/api/rooms/busy?room_id=LAB01&from_date=2027-12-08&to_date=2027-12-08",
+                               headers=reader).json()
+            assert len(slots) == 1
+        else:
+            assets = client.get("/api/assets", headers=reader).json()
+            asset = next(row for row in assets if row["asset_id"] == "TS0004")
+            assert asset["is_borrowed"] is True
+    after = snapshot()
+    assert sum(map(len, after)) == sum(map(len, before)) + 1
+    assert sum(event["action"] == "agent.confirmed" for event in list_audit_log()) == (agent_status == 200)
 
 
 def test_booking_clarification_is_scoped_and_requires_confirmation(api):

@@ -63,14 +63,14 @@ def list_assets(*, room_id=None, status=None, category=None,
             conditions.append(f"{column}=?")
             params.append(value)
 
+    active_loan = "EXISTS (SELECT 1 FROM loans WHERE asset=assets.id AND returned IS NULL)"
     if borrowable:
-        conditions.append(
-            "NOT EXISTS (SELECT 1 FROM loans WHERE asset=assets.id AND returned IS NULL)"
-        )
+        conditions.append("NOT " + active_loan)
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     sql = """
         SELECT id AS asset_id, category, room AS room_id,
-               status, owner_id, qr_code
+               status, owner_id, qr_code,
+    """ + active_loan + """ AS is_borrowed
         FROM assets
     """ + where + " ORDER BY id LIMIT ? OFFSET ?"
 
@@ -78,7 +78,7 @@ def list_assets(*, room_id=None, status=None, category=None,
 
     with db.connection() as conn:
         rows = conn.execute(sql, params).fetchall()
-    return [dict(row) for row in rows]
+    return [dict(row, is_borrowed=bool(row["is_borrowed"])) for row in rows]
 
 
 def get_asset(asset_id):

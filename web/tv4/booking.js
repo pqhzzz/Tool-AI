@@ -1,6 +1,9 @@
 "use strict";
 
 function bookingError(booking) {
+  if (new Date(`${booking.date}T${booking.start}:00+07:00`).getTime() <= Date.now()) {
+    return "Giờ bắt đầu đặt phòng phải ở tương lai.";
+  }
   if (booking.start >= booking.end) {
     return "Giờ kết thúc phải sau giờ bắt đầu.";
   }

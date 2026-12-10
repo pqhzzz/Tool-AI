@@ -54,21 +54,30 @@ def read(name, args, owner):
 
 
 def describe(name, args, rows):
+    if not rows:
+        return "Không tìm thấy kết quả phù hợp."
+    if name == "search_catalog":
+        return "\n".join(f"{row['text']} ({row['source']})" for row in rows)
+    if name == "lookup_asset":
+        return f"{rows['id']} · phòng {rows['room']} · tình trạng kỹ thuật: {rows['status']}"
+    if name == "lookup_room":
+        return f"{rows['id']} · {rows['capacity']} chỗ"
+    if name == "lookup_my_loan":
+        status = "đã trả" if rows["returned"] else "chưa trả"
+        return f"Phiếu #{rows['id']} · {rows['asset']} · {status}"
     if name in ("check_room_availability", "find_available_rooms"):
         start, end = (datetime.fromisoformat(args[key].replace("Z", "+00:00")) for key in SLOT)
         period = f"{start:%d/%m/%Y %H:%M %z} – {end:%d/%m/%Y %H:%M %z}"
     if isinstance(rows, dict):
         state = "còn trống" if rows["available"] else "đã có lịch"
         answer = f'{rows["room_id"]} · {rows["capacity"]} chỗ · {state}\n{period}'
-    elif name == "find_available_rooms" and rows:
+    elif name == "find_available_rooms":
         answer = period + "\n" + "\n".join(
             f'{row["room_id"]} · {row["capacity"]} chỗ · Còn trống' for row in rows
         )
         answer += "\nBạn muốn đặt phòng nào?"
-    elif name == "find_available_assets" and rows:
+    elif name == "find_available_assets":
         answer = "\n".join(f'{row["asset_id"]} · {row["category"]} · {row["room_id"]}' for row in rows)
-    elif rows:
-        answer = "\n".join(f'#{row["loan_id"]} · {row["asset_id"]} · Hạn trả {row["due"] or "chưa có"}' for row in rows)
     else:
-        answer = "Không tìm thấy kết quả phù hợp."
+        answer = "\n".join(f'#{row["loan_id"]} · {row["asset_id"]} · Hạn trả {row["due"] or "chưa có"}' for row in rows)
     return answer

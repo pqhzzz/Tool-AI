@@ -145,6 +145,8 @@ def list_busy_intervals(start, end, *, room_id=None):
 
 
 def check_booking(conn, room_id, start, end):
+    if datetime.fromisoformat(start) <= datetime.now(timezone.utc):
+        raise DataError(422, "Giờ bắt đầu đặt phòng phải ở tương lai.")
     if not conn.execute("SELECT 1 FROM rooms WHERE id=?", (room_id,)).fetchone():
         raise DataError(404, "Phòng không tồn tại.")
     if conn.execute("SELECT 1 FROM bookings WHERE room=? AND start<? AND end>?",

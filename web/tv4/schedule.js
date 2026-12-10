@@ -85,6 +85,7 @@ function renderBookingSuggestions() {
   const bookings = scheduleBookings(date).filter((booking) => booking.room === room);
   const options = [];
   for (let start = 8 * 60; start < 18 * 60; start += 60) {
+    if (Date.parse(`${date}T${timeText(start)}:00+07:00`) <= Date.now()) continue;
     const end = start + 60;
     if (bookings.some((booking) => start < minutes(booking.end) && end > minutes(booking.start))) continue;
     options.push([timeText(start), timeText(end)]);

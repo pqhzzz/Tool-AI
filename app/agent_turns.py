@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta
 from time import time
 
-from . import agent, agent_store
+from . import agent, agent_store, rag
 from .agent_tools import VIETNAM
 
 _ROOM = r"LAB[0-9]+"
@@ -74,6 +74,27 @@ def handle(request, owner, session):
             return agent.Proposal("clarify", None, {}, "Bạn muốn đặt phòng nào? Vui lòng nêu mã phòng.", False)
     except (ValueError, OverflowError):
         return agent.Proposal("clarify", None, {}, "Vui lòng cung cấp ngày và giờ bắt đầu, kết thúc hợp lệ.", False)
+
+    # Khi người dùng chỉ biết loại máy, đưa lựa chọn thật thay vì để
+    # mô hình tự chọn mã để mượn. Đây chỉ là một lượt đọc.
+    query = rag.normalize(text)
+    if session and not re.search(r"\bts\d+\b", query) and re.search(
+        r"\bmuon (?:mot (?:chiec |cai )?)?(?:laptop|may chieu|may do|kinh hien vi)\b", query
+    ):
+        categories = [name for name in ("Laptop", "May chieu", "May do", "Kinh hien vi")
+                      if re.search(r"\b" + name.lower() + r"\b", query)]
+        rooms = re.findall(r"\blab\d+\b", query)
+        if len(categories) == 1 and len(rooms) <= 1:
+            args = {"category": categories[0]}
+            if rooms:
+                args["room_id"] = rooms[0].upper()
+            result = _read("find_available_assets", args, owner)
+            choices = result.arguments["results"][:5]
+            if choices:
+                options = "\n".join(f"{row['asset_id']} · {row['room_id']}" for row in choices)
+                return agent.Proposal("clarify", None, {}, "Bạn muốn mượn máy nào? "
+                    "Hãy gửi yêu cầu mượn kèm mã thiết bị:\n" + options, False)
+            return result
 
     if match := re.fullmatch(r"(?:tìm )?(?:thiết bị|tài sản) (?:nào )?có thể mượn(?: (?:ở|tại) (lab[0-9]+))?", text):
         return _read("find_available_assets", {"room_id": match[1].upper()} if match[1] else {}, owner)

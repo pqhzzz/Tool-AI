@@ -14,7 +14,7 @@ from typing import Any
 
 import httpx
 
-from . import agent_store, agent_tools, llm
+from . import agent_store, agent_tools, llm, rag
 
 ALLOWED_ACTIONS = frozenset({"create_booking", "create_loan", "return_loan"})
 _ACTION_FIELDS = {
@@ -24,9 +24,6 @@ _ACTION_FIELDS = {
 }
 _REQUEST_PREFIX = r"(?:(?:tôi muốn|giúp tôi|cho tôi|tôi cần)\s+)?"
 _LOAN_REQUESTS = {
-    "create_loan": ("asset_id", re.compile(
-        _REQUEST_PREFIX + r"mượn(?: (?:thiết bị|tài sản))?(?: mã)? (TS[0-9]+)(?: giúp tôi)?", re.I
-    )),
     "return_loan": ("loan_id", re.compile(
         _REQUEST_PREFIX + r"trả (?:(?:lượt mượn|phiếu mượn)(?: mã)?|mã|loan_id)?"
         r"\s*[:#]?\s*([0-9]+)(?: giúp tôi)?", re.I
@@ -149,6 +146,25 @@ def _model_message(response):
     return message
 
 
+def requested_asset(request):
+    """Ground the model's loan suggestion in a single explicitly requested ID."""
+    text = rag.normalize(request)
+    ids = set(re.findall(r"\bts\d+\b", text))
+    if len(ids) != 1:
+        return None
+    # A polite request can end in “được không”; a catalogue question or
+    # negation must never become a loan, even when the model suggests one.
+    text = re.sub(r" duoc khong(?: a)?$", "", text)
+    if re.search(r"\b(khong|dung|chua|neu|hay la|hoac|dang muon|da muon|co the muon"
+                 r"|tra cuu|tim|kiem tra|xem|o dau|phong nao|ai|khi nao|bao lau)\b", text):
+        return None
+    personal_request = re.search(r"\b(tôi|mình|em|tớ) mượn\b", unicodedata.normalize("NFC", request.casefold()))
+    if not personal_request and not re.search(r"(?:^muon\b|\b(?:cho|giup|ho tro) (?:toi|minh|em|to) muon\b"
+                     r"|\b(?:muon|can|xin|dang ky|de nghi) muon\b)", text):
+        return None
+    return ids.pop().upper()
+
+
 def read_answer(results):
     answers = [agent_tools.describe(name, args, rows) for name, args, rows in results]
     queries = [{"tool": name, "query": args, "results": rows} for name, args, rows in results]
@@ -172,7 +188,8 @@ def propose(request: str, *, owner: str | None = None) -> Proposal:
             {"role": "system", "content": _SYSTEM_PROMPT},
             {"role": "user", "content": request},
         ]
-        response = llm.chat(messages, tools=agent_store.READ_TOOLS) if owner else llm.chat(messages)
+        response = (llm.chat(messages, tools=agent_store.READ_TOOLS)
+                    if owner and not requested_asset(request) else llm.chat(messages))
         message = _model_message(response)
         calls = message.get("tool_calls")
         if calls is not None:
@@ -186,8 +203,7 @@ def propose(request: str, *, owner: str | None = None) -> Proposal:
                     return _rejected("Yêu cầu công cụ không hợp lệ.")
                 result = agent_store.read_tool(function["name"], function["arguments"], owner)
                 messages.append({"role": "tool", "tool_name": function["name"], "content": json.dumps(result)})
-                if function["name"] in agent_tools.TOOLS:
-                    business_results.append((function["name"], function["arguments"], result))
+                business_results.append((function["name"], function["arguments"], result))
             message = _model_message(llm.chat(messages))
             if message.get("tool_calls") not in (None, []):
                 return _rejected("Đã hết lượt tra cứu; không tạo đề xuất.")
@@ -210,6 +226,9 @@ def propose(request: str, *, owner: str | None = None) -> Proposal:
     if proposal.action == "create_booking":
         field = "room_id"
         requested_id = _booking_room(text, proposal.arguments)
+    elif proposal.action == "create_loan":
+        field = "asset_id"
+        requested_id = requested_asset(text)
     else:
         field, pattern = _LOAN_REQUESTS[proposal.action]
         match = pattern.fullmatch(text)

@@ -139,6 +139,7 @@ Các thao tác ghi sử dụng transaction SQLite và câu SQL có tham số `?`
 |---|---|---|
 | GET | `/api/suc-khoe` | Kiểm tra trạng thái máy chủ và LLM |
 | GET | `/api/rooms` | Danh sách phòng |
+| GET | `/api/rooms/busy` | Khung giờ bận theo khoảng ngày, không hiển thị người đặt |
 
 ### 4.2. Đặt phòng F2
 
@@ -161,12 +162,13 @@ Các thao tác ghi sử dụng transaction SQLite và câu SQL có tham số `?`
 
 | Method | Endpoint | Chức năng |
 |---|---|---|
+| GET | `/api/inventory` | Danh sách phiên kiểm kê đã hoàn tất của người dùng đăng nhập |
 | POST | `/api/inventory` | Tạo phiên kiểm kê |
 | POST | `/api/inventory/{session_id}/scans` | Ghi nhận quét QR |
 | GET | `/api/inventory/{session_id}` | Xem kết quả đối chiếu |
 | POST | `/api/inventory/{session_id}/complete` | Hoàn tất kiểm kê |
 
-Kết quả đối chiếu bao gồm tài sản thiếu và tài sản sai vị trí.
+`missing_asset_ids`: tài sản thuộc danh mục phòng đang kiểm kê nhưng không được quét; `extra_asset_ids`: tài sản thuộc phòng khác nhưng được quét tại phòng đang kiểm kê; `wrong_room`: tài sản thuộc phòng đang kiểm kê nhưng được quét ở phòng khác. Ba nhóm phân loại các trường hợp riêng biệt, không chồng lấn.
 
 ### 4.5. Tự động hóa F4 / M9
 

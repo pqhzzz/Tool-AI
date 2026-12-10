@@ -1,8 +1,8 @@
 "use strict";
 
-function appendMessage(author, text, isPerson = false) {
+function appendMessage(author, text, isPerson = false, isError = false) {
   const message = element("div", undefined, isPerson ? "chat-message person" : "chat-message");
-  message.append(element("strong", author), element("p", text));
+  message.append(element("strong", author), element("p", text, isError ? "message error" : undefined));
   const thread = $("#assistant-thread");
   thread.append(message);
   thread.scrollTop = thread.scrollHeight;
@@ -35,6 +35,7 @@ function showActionCard(title, description, confirmAction) {
     $("#assistant-message").focus();
   });
   cancel.addEventListener("click", () => {
+    if (cancel.disabled) return;
     status.textContent = "Đã hủy yêu cầu.";
     confirm.disabled = cancel.disabled = true;
     $("#assistant-message").focus();

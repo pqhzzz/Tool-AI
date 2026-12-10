@@ -59,10 +59,19 @@ function setup({ refresh = true, mode = "action" } = {}) {
     refreshApiBookings: loader("bookings"), loadApiLoans: loader("loans"), loadApiAssets: loader("assets"),
   });
   return {
-    send: () => context.handleApiAssistant("Đặt LAB01"),
+    send: (text = "Đặt LAB01") => context.handleApiAssistant(text),
     last: () => thread.children.at(-1), calls, responses, refreshed, progress, form, submit, input,
   };
 }
+
+test("chế độ tự nhận biết phân biệt tra cứu với đề nghị mượn", async () => {
+  const ui = setup({ mode: "auto" });
+  ui.responses.push([200, { answer: "TS0004 ở LAB04", sources: [] }]);
+  await ui.send("Mình muốn biết TS0004 đang ở phòng nào?");
+  ui.responses.push([200, { status: "clarify", reason: "Bạn muốn mượn máy nào?" }]);
+  await ui.send("Bạn cho mình mượn một chiếc máy chiếu nhé!");
+  assert.deepEqual(ui.calls.map(({ path }) => path), ["/api/rag/ask", "/api/agent/propose"]);
+});
 
 test("RAG hiện nguồn có thể mở và dọn trạng thái đang tra cứu", async () => {
   const ui = setup({ mode: "lookup" });

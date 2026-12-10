@@ -38,7 +38,7 @@ def current_staff(
     if not row or row["role"] not in {"specialist", "admin"}:
         raise HTTPException(
             403,
-            "Ch?c n?ng n?y ch? d?nh cho chuy?n vi?n ho?c qu?n tr?.",
+            "Chức năng này chỉ dành cho chuyên viên hoặc quản trị viên.",
         )
 
     return owner

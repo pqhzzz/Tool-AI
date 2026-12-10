@@ -126,6 +126,9 @@ def provision(owner):
 def authenticate(token):
     with connection() as db:
         row = db.execute("SELECT owner FROM agent_credentials WHERE hash=?", (digest(token),)).fetchone()
+        if not row and token.startswith("session."):
+            row = db.execute("SELECT owner FROM login_sessions WHERE hash=? AND expires>?",
+                             (digest(token), time.time())).fetchone()
     if not row:
         raise StoreError(401, "Thông tin xác thực không hợp lệ.")
     return row["owner"]

@@ -197,8 +197,8 @@ def read_tool(name, arguments, owner):
             raise StoreError(422, "Câu hỏi tra cứu không hợp lệ.")
         try:
             return rag.retrieve(question)
-        except (OSError, UnicodeError, KeyError) as exc:
-            raise StoreError(503, "Không đọc được danh mục mô phỏng.") from exc
+        except sqlite3.OperationalError as exc:
+            raise StoreError(503, "Cơ sở dữ liệu chưa sẵn sàng.") from exc
     if not isinstance(name, str) or name not in _LOOKUPS:
         raise StoreError(422, "Chỉ cho phép công cụ đọc danh mục và lượt mượn của mình.")
     field, sql = _LOOKUPS[name]

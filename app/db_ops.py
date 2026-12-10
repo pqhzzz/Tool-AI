@@ -45,7 +45,7 @@ def list_rooms():
 
 def list_assets(*, room_id=None, status=None, category=None,
                 limit=100, offset=0, borrowable=False):
-    if not isinstance(limit, int) or not 1 <= limit <= 200:
+    if limit is not None and (not isinstance(limit, int) or not 1 <= limit <= 200):
         raise DataError(422, "limit phải từ 1 đến 200.")
     if not isinstance(offset, int) or offset < 0:
         raise DataError(422, "offset không được âm.")
@@ -73,7 +73,7 @@ def list_assets(*, room_id=None, status=None, category=None,
         FROM assets
     """ + where + " ORDER BY id LIMIT ? OFFSET ?"
 
-    params.extend((limit, offset))
+    params.extend((-1 if limit is None else limit, offset))
 
     with db.connection() as conn:
         rows = conn.execute(sql, params).fetchall()

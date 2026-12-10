@@ -103,7 +103,7 @@ async function loadApiAssets() {
 async function connectApi(event) {
   event.preventDefault();
   const form = event.target;
-  const button = form.querySelector("button");
+  const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   showMessage("#api-status", "Đang xác thực với backend…");
   try {
@@ -113,14 +113,18 @@ async function connectApi(event) {
       apiRequest("/api/auth/me", { token }), apiRequest("/api/bookings", { token }),
     ]);
     apiToken = token;
+    $("#workspace-user").textContent = profile.username;
+    $("#workspace-role").textContent = { admin: "Quản trị viên", specialist: "Chuyên viên tài sản", member: "Thành viên" }[profile.role];
+    $("#workspace-profile").hidden = false;
     form.reset();
     $("#account-login").hidden = $("#token-access").hidden = true;
     role.value = { admin: "van-phong", specialist: "chuyen-vien" }[profile.role] || "nguoi-dung";
     $("#api-logout").hidden = false;
     replaceApiBookings(bookings);
     showMessage("#api-status", `Đã đăng nhập: ${profile.username}.`);
+    if (!rooms.length) await loadApiRooms().catch(error => showMessage("#booking-status", error.message, true));
     openPage();
-    if (!rooms.length) await loadApiRooms();
+
   } catch (error) {
     showMessage("#api-status", error.message, true);
   } finally {
@@ -129,7 +133,13 @@ async function connectApi(event) {
 }
 
 function setupApiMode() {
-  $("#api-access").hidden = false;
+  $("#toggle-password").addEventListener("click", (event) => {
+    const password = $("#login-password");
+    const show = password.type === "password";
+    password.type = show ? "text" : "password";
+    event.currentTarget.setAttribute("aria-pressed", show);
+    event.currentTarget.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+  });
   $("#mode-text").textContent = "Đang dùng backend";
   $("#role-label").textContent = "Vai trò";
   role.disabled = true;
@@ -150,9 +160,9 @@ function setupApiMode() {
       await apiRequest("/api/auth/logout", { body: {} });
       location.reload();
     } catch (error) {
-      showMessage("#api-status", error.message, true);
+      showMessage("#logout-status", error.message, true);
     }
   });
   showMessage("#api-status", "Đăng nhập để sử dụng LabDesk.");
-  loadApiRooms().catch((error) => showMessage("#booking-status", error.message, true));
+
 }

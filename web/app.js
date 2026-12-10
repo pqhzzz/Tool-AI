@@ -3,6 +3,9 @@
 function openPage() {
   if (liveMode) {
     const signedOut = !apiToken;
+    document.body.classList.toggle("signed-out", signedOut);
+    $("#api-access").hidden = !signedOut;
+    $(".topbar").hidden = signedOut;
     document.querySelector(".sidebar nav").hidden = role.parentElement.hidden = signedOut;
     if (signedOut) {
       document.querySelectorAll(".content > section:not(#api-access)").forEach(section => { section.hidden = true; });
@@ -15,7 +18,7 @@ function openPage() {
   for (const link of links) {
     link.hidden = !staff && ["ngoai-le", "bao-cao"].includes(link.dataset.page);
   }
-  const page = links.some((link) => link.dataset.page === requested && !link.hidden) ? requested : "dat-phong";
+  const page = links.some((link) => link.dataset.page === requested && !link.hidden) ? requested : "phong-lab";
   if (page !== currentPage && currentPage === "tai-san") stopCamera();
   const canInventory = liveMode ? Boolean(apiToken) : staff;
   if (!canInventory) stopCamera();
@@ -36,7 +39,11 @@ function openPage() {
       if (canInventory) void loadApiInventoryHistory();
     }
   }
-  if (liveMode && page === "dat-phong" && apiToken) updateSchedule();
+  if (page === "phong-lab") void loadWorkspace();
+  if (liveMode && page === "dat-phong" && apiToken) {
+    if (rooms.length) updateSchedule();
+    else void loadApiRooms().then(updateSchedule).catch(error => showMessage("#booking-status", error.message, true));
+  }
   if (liveMode && page === "ngoai-le") {
     void loadApiQueue();
     void loadApiAudit();

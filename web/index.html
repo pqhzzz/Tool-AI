@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>LabDesk · Quản lý phòng thí nghiệm</title>
+  <title>Labspace · Quản lý phòng thí nghiệm</title>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/jsqr-1.4.0.js" defer></script>
   <script src="tv4/api.js" defer></script>
@@ -18,23 +18,33 @@
   <script src="tv4/inventory-api.js" defer></script>
   <script src="tv4/assistant-api.js" defer></script>
   <script src="tv4/operations-api.js" defer></script>
+  <link rel="stylesheet" href="labspace.css">
+  <script src="tv4/labspace.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Đến nội dung</a>
   <aside class="sidebar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">L</span><div><strong>LabDesk</strong><small>Quản lý phòng thí nghiệm</small></div></div>
+    <div class="brand"><span class="brand-mark"><img class="" src="labspace-assets/1-imgBiuTngCube.svg" alt=""></span><strong>Labspace</strong></div>
     <nav aria-label="Các phân hệ">
-      <a href="#dat-phong" data-page="dat-phong">Đặt phòng</a>
-      <a href="#tai-san" data-page="tai-san">Tài sản &amp; kiểm kê</a>
+      <p class="workspace-label">KHÔNG GIAN LÀM VIỆC</p>
+      <a href="#phong-lab" data-page="phong-lab"><img class="" src="labspace-assets/1-imgBiuTngRoom.svg" alt="">Phòng lab</a>
+      <a href="#dat-phong" data-page="dat-phong"><img class="" src="labspace-assets/1-imgBiuTngCal.svg" alt="">Lịch sử dụng</a>
+      <a href="#tai-san" data-page="tai-san"><img class="" src="labspace-assets/1-imgBiuTngMonitor.svg" alt="">Tài sản &amp; kiểm kê</a>
       <a href="#tro-ly" data-page="tro-ly">Trợ lý phòng lab</a>
       <a href="#ngoai-le" data-page="ngoai-le">Nhắc trả &amp; ngoại lệ</a>
-      <a href="#bao-cao" data-page="bao-cao">Báo cáo sử dụng</a>
+      <a href="#bao-cao" data-page="bao-cao"><img class="" src="labspace-assets/1-imgBiuTngGrid.svg" alt="">Báo cáo sử dụng</a>
     </nav>
+    <div class="workspace-footer">
+      <button id="api-logout" type="button" hidden><img class="" src="labspace-assets/1-imgBiuTngLogout.svg" alt="">Đăng xuất</button>
+      <p id="logout-status" class="message" role="status"></p>
+      <small><span></span> Labspace</small>
+    </div>
   </aside>
   <main id="main" tabindex="-1">
     <header class="topbar">
       <span class="mode"><span aria-hidden="true"></span><span id="mode-text">Dữ liệu mô phỏng</span></span>
+      <div id="workspace-profile" hidden><img class="" src="labspace-assets/1-imgBiuTngUsers.svg" alt=""><div><strong id="workspace-user"></strong><small id="workspace-role"></small></div></div>
       <label class="role"><span id="role-label">Vai trò xem thử</span>
         <select id="role">
           <option value="chuyen-vien">Chuyên viên tài sản</option>
@@ -44,20 +54,69 @@
       </label>
     </header>
     <div class="content">
-      <section id="api-access" class="panel padded api-access" aria-label="Kết nối với backend" hidden>
-        <form id="account-login">
-          <label>Tài khoản <input name="username" required maxlength="128" autocomplete="username"></label>
-          <label>Mật khẩu <input name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
-          <button class="primary" type="submit">Đăng nhập</button>
-        </form>
-        <details id="token-access"><summary>Dùng token đã cấp</summary>
-        <form id="api-login">
-          <label>Bearer token <input id="api-token" type="password" required autocomplete="off" placeholder="Dán token của tài khoản demo"></label>
-          <button class="primary" type="submit">Kết nối</button>
-        </form>
-        </details>
-        <button id="api-logout" type="button" hidden>Đăng xuất</button>
-        <p id="api-status" class="message" role="status"></p>
+      <section id="api-access" class="api-access" aria-label="Đăng nhập Labspace" hidden>
+        <header id="login-heading" class="login-brand">
+          <div class="brand"><span class="brand-mark"><img class="" src="labspace-assets/0-imgKhiPhongLab.svg" alt=""></span><strong>Labspace</strong></div>
+          <div class="login-intro">
+            <p class="workspace-label"><img class="" src="labspace-assets/0-imgEllipse.svg" alt=""> CỔNG QUẢN LÝ PHÒNG LAB</p>
+            <h2>Không gian lab,<br>trong tầm tay.</h2>
+            <p>Theo dõi phòng, lịch sử dụng và tình trạng thiết bị trên cùng một hệ thống.</p>
+          </div>
+          <div class="lab-illustration" aria-hidden="true">
+            <img class="diagram-frame" src="labspace-assets/0-imgVector.svg" alt=""><img class="diagram-grid" src="labspace-assets/0-imgGroup1.svg" alt=""><img class="diagram-rings" src="labspace-assets/0-imgGroup2.svg" alt=""><img class="diagram-cube" src="labspace-assets/0-imgGroup3.svg" alt=""><img class="diagram-guides" src="labspace-assets/0-imgGroup4.svg" alt="">
+            <span>FIG 01 / LAB MODULE</span><span>L–01</span>
+          </div>
+          <small class="login-brand-footer">LABSPACE / WORKSPACE OPERATIONS</small>
+        </header>
+        <div class="login-side">
+          <div class="login-card">
+            <p class="login-badge"><img class="" src="labspace-assets/0-imgBiuTngKhoa.svg" alt=""> KHU VỰC QUẢN TRỊ</p>
+            <h1>Đăng nhập</h1>
+            <p class="login-description">Sử dụng tài khoản được cấp để truy cập hệ thống quản lý phòng lab.</p>
+            <form id="account-login">
+              <label>Tài khoản<span class="login-input"><img class="" src="labspace-assets/0-imgEmail.svg" alt=""><input name="username" required maxlength="128" autocomplete="username" placeholder="Tên tài khoản"></span></label>
+              <label>Mật khẩu<span class="login-input"><img class="" src="labspace-assets/0-imgMtKhu.svg" alt=""><input id="login-password" name="password" type="password" required maxlength="256" autocomplete="current-password" placeholder="Nhập mật khẩu"><button id="toggle-password" type="button" aria-label="Hiện mật khẩu" aria-pressed="false"><img class="" src="labspace-assets/0-imgHinMtKhu.svg" alt=""></button></span></label>
+              <button class="primary login-submit" type="submit">Đăng nhập <img class="" src="labspace-assets/0-imgMuiTenDangNhp.svg" alt=""></button>
+            </form>
+            <details id="token-access"><summary>Dùng token đã cấp</summary>
+              <form id="api-login">
+                <label>Bearer token<input id="api-token" type="password" required autocomplete="off"></label>
+                <button class="primary" type="submit">Kết nối</button>
+              </form>
+            </details>
+            <p id="api-status" class="message" role="status"></p>
+            <p class="login-help">Cần hỗ trợ? <strong>Liên hệ quản trị viên</strong></p>
+          </div>
+          <small class="login-copyright">© 2026 Labspace</small>
+        </div>
+      </section>
+      <section id="phong-lab" hidden>
+        <header class="workspace-heading">
+          <div><p class="workspace-label">VẬN HÀNH / 01</p><h1>Quản lý phòng lab</h1><p>Theo dõi trạng thái phòng, sức chứa và lịch sử dụng.</p></div>
+          <a class="workspace-action" href="#dat-phong"><img class="" src="labspace-assets/1-imgBiuTngCal.svg" alt=""> Đặt phòng</a>
+        </header>
+        <dl class="room-metrics">
+          <div><dt>Tổng số phòng <img class="" src="labspace-assets/1-imgBiuTngCube1.svg" alt=""></dt><dd id="room-total">—</dd><small>Phòng trong hệ thống</small></div>
+          <div><dt>Đang trống <img class="" src="labspace-assets/1-imgBiuTngCheck.svg" alt=""></dt><dd id="room-free">—</dd><small>Theo lịch hiện tại</small></div>
+          <div><dt>Đang sử dụng <img class="" src="labspace-assets/1-imgBiuTngClock.svg" alt=""></dt><dd id="room-busy">—</dd><small>Có lịch đang diễn ra</small></div>
+        </dl>
+        <div class="room-layout">
+          <section class="panel room-list" aria-labelledby="room-list-title">
+            <h2 id="room-list-title">Danh sách phòng <small id="room-count"></small></h2>
+            <div class="room-filters">
+              <label class="login-input"><img class="" src="labspace-assets/1-imgBiuTngSearch.svg" alt=""><input type="search" id="room-search" placeholder="Tìm theo mã phòng" aria-label="Tìm theo mã phòng"></label>
+              <select id="room-filter" aria-label="Trạng thái phòng"><option value="">Mọi trạng thái</option><option value="free">Đang trống</option><option value="busy">Đang sử dụng</option></select>
+            </div>
+            <div class="table-scroll"><table><thead><tr><th scope="col">Phòng lab</th><th scope="col">Sức chứa</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody id="workspace-rooms"></tbody></table></div>
+            <p class="room-result" id="workspace-status" role="status"></p>
+          </section>
+          <section class="panel today-list" aria-labelledby="today-title">
+            <h2 id="today-title">Lịch hôm nay <img class="" src="labspace-assets/1-imgBiuTngCal1.svg" alt=""></h2>
+            <div class="today-summary"><span id="today-date"></span><strong id="today-count"></strong></div>
+            <ol id="today-bookings"></ol>
+            <a href="#dat-phong">Xem lịch sử dụng <img class="" src="labspace-assets/1-imgBiuTngArrow.svg" alt=""></a>
+          </section>
+        </div>
       </section>
       <section id="dat-phong" aria-labelledby="booking-title">
         <header class="page-heading"><h1 id="booking-title">Đặt phòng thí nghiệm</h1><p id="booking-intro">Tra lịch theo ngày hoặc tuần, chọn phòng và xem các khung giờ còn trống.</p></header>

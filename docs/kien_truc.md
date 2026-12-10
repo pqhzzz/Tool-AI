@@ -166,7 +166,7 @@ Các thao tác ghi sử dụng transaction SQLite và câu SQL có tham số `?`
 | GET | `/api/inventory/{session_id}` | Xem kết quả đối chiếu |
 | POST | `/api/inventory/{session_id}/complete` | Hoàn tất kiểm kê |
 
-Kết quả đối chiếu bao gồm tài sản thiếu và tài sản sai vị trí.
+`missing_asset_ids`: tài sản thuộc danh mục phòng đang kiểm kê nhưng không được quét; `extra_asset_ids`: tài sản thuộc phòng khác nhưng được quét tại phòng đang kiểm kê; `wrong_room`: tài sản thuộc phòng đang kiểm kê nhưng được quét ở phòng khác. Ba nhóm phân loại các trường hợp riêng biệt, không chồng lấn.
 
 ### 4.5. Tự động hóa F4 / M9
 

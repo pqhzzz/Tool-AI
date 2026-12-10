@@ -272,7 +272,7 @@ Token chỉ hiển thị khi cấp mới. Cần lưu giữ an toàn và không c
 
 
 
-Tài khoản mới có vai trò mặc định `member`. Hiện tại chưa có CLI quản trị an toàn để cấp vai trò `specialist` hoặc `admin`.
+Tài khoản mới được provision mặc định có vai trò `member`. Quản trị viên máy chủ có thể cấp hoặc cập nhật vai trò bằng CLI `python -m app.accounts --user USER --role member|specialist|admin`.
 
 
 
@@ -506,7 +506,7 @@ Task Scheduler chỉ tự động gọi API tạo nhắc hạn. Backend không t
 
 - Backend phải đang chạy tại `http://127.0.0.1:8000` vào thời điểm tác vụ thực thi.
 - Cần Bearer token của tài khoản có vai trò `specialist` hoặc `admin`. Token `member` sẽ nhận HTTP 403.
-- CLI hiện tại chỉ tạo tài khoản mới với vai trò `member`; chưa có CLI an toàn để cấp quyền `specialist` hoặc `admin`.
+- Tạo tài khoản chuyên viên bằng `python -m app.accounts --user LAB-STAFF --role specialist`, sau đó cấp Bearer token bằng `python -m app.agent_store --user LAB-STAFF`.
 
 **Bước 1 – Lưu token bằng Windows DPAPI:**
 
@@ -732,7 +732,7 @@ Kiểm tra API trong `/docs`, đặc biệt các trường hợp:
 
 - Chưa có quy trình SSO hoàn chỉnh.
 
-- Chưa có CLI cấp quyền `specialist` và `admin` an toàn.
+- Đã có CLI cấp vai trò `specialist` và `admin` qua `python -m app.accounts`; chỉ quản trị viên máy chủ được sử dụng.
 
 - Chưa có dịch vụ gửi email/SMS thực tế.
 

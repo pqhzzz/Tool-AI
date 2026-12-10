@@ -19,7 +19,7 @@ flowchart TD
     RAG --> CSV[CSV Dataset]
     RAG -. Ollama nếu khả dụng .-> OLLAMA[Ollama - Local LLM]
 
-    API --> AUTH[Bearer Authentication]
+    API --> AUTH[Password login session + Bearer token]
     AUTH --> OWNER[Người dùng đã xác thực]
 
     OWNER --> BOOKING[Đặt phòng F2]
@@ -59,7 +59,8 @@ flowchart TD
 | Tài sản | `app/tai_san.py` | Danh mục, QR, mượn và trả thiết bị |
 | Kiểm kê | `app/kiem_ke.py` | Tạo phiên, quét QR, đối chiếu và hoàn tất |
 | Tự động hóa | `app/tu_dong.py` | Nhắc trả, danh sách và xử lý ngoại lệ |
-| Xác thực | `app/auth.py` | Bearer authentication và phân quyền nhân viên |
+| Xác thực | `app/auth.py` | Kiểm tra Bearer token và phân quyền nhân viên |
+| Tài khoản | `app/accounts.py` | Cấp tài khoản mật khẩu, đăng nhập, đăng xuất và quản lý session |
 | Agent | `app/agent.py`, `app/agent_store.py` | Đề xuất và xác nhận thao tác ghi |
 | Audit | `app/audit_ops.py` | Ghi và đọc nhật ký append-only |
 | RAG | `app/rag.py` | Tra cứu CSV và sử dụng Ollama nếu khả dụng |
@@ -72,6 +73,8 @@ flowchart TD
 | Bảng | Khóa chính | Chức năng |
 |---|---|---|
 | `users` | `user_id` | Tài khoản và vai trò |
+| `account_passwords` | `owner` | Salt và hash mật khẩu của tài khoản |
+| `login_sessions` | `hash` | Hash session, chủ sở hữu và thời hạn hết hạn |
 | `rooms` | `id` | Phòng thí nghiệm, sức chứa |
 | `assets` | `id` | Danh mục tài sản, phòng, trạng thái, QR |
 | `bookings` | `id` | Lịch đặt phòng |
@@ -99,6 +102,8 @@ flowchart TD
 - `reminders.loan_id` tham chiếu `loans.id`.
 - `exceptions.loan_id` tham chiếu `loans.id`.
 - `audit_log.actor_id` tham chiếu `users.user_id`.
+- `account_passwords.owner` tham chiếu `users.user_id`.
+- `login_sessions.owner` tham chiếu `users.user_id`.
 
 Các trường `owner` trong `bookings`, `loans`, `confirmations` và `agent_credentials` hiện chưa có khóa ngoại đến `users`.
 
@@ -198,27 +203,37 @@ Job nhắc trả hiện được kích hoạt qua API. Lịch chạy định k�
 
 API audit hỗ trợ lọc theo người thực hiện, loại đối tượng, mã đối tượng và giới hạn số bản ghi.
 
+### 4.8. Tài khoản và xác thực
+
+| Method | Endpoint | Chức năng |
+|---|---|---|
+| POST | `/api/auth/login` | Kiểm tra mật khẩu và cấp session Bearer token |
+| GET | `/api/auth/me` | Thông tin tài khoản và vai trò hiện tại |
+| POST | `/api/auth/logout` | Thu hồi session đăng nhập hiện tại nếu token là session |
+
 ## 5. Xác thực và bảo mật
 
-- Xác thực API bằng Bearer token.
-- `current_owner` kiểm tra thông tin xác thực.
+- API chấp nhận Bearer token được cấp qua `app.agent_store` và session token được tạo khi đăng nhập bằng mật khẩu.
+- `current_owner` xác thực token thường và session token có tiền tố `session.` qua `agent_store.authenticate()`.
+- Mật khẩu được băm bằng `scrypt` với salt ngẫu nhiên; không lưu mật khẩu dạng rõ.
+- Session đăng nhập có thời hạn 8 giờ. CSDL chỉ lưu hash của session token; đăng xuất thu hồi session tương ứng.
+- Khi cấp lại hoặc cập nhật tài khoản bằng CLI, các session đăng nhập hiện có của tài khoản đó bị thu hồi.
+- Tài khoản và vai trò được cấp trên máy chủ qua `python -m app.accounts --user USER --role member|specialist|admin`; không có API công khai để tự nâng quyền.
 - `current_staff` chỉ chấp nhận vai trò `specialist` hoặc `admin`.
-- Người dùng mới được cấp vai trò mặc định `member`.
-- Không tự động nâng quyền người dùng.
-- CORS mặc định chỉ cho phép `http://localhost:5173`.
-- Không sử dụng CORS wildcard `*`.
+- Người dùng mới mặc định có vai trò `member`; không tự động nâng quyền.
+- CORS mặc định chỉ cho phép `http://localhost:5173`; không sử dụng wildcard `*`.
 - Không ghi token thật, mật khẩu hoặc secret vào audit.
-
 
 ### 5.1. Phạm vi xác thực theo API
 
 | Phạm vi | API | Điều kiện |
 |---|---|---|
-| Công khai | `GET /api/suc-khoe`, `GET /api/rooms`, `POST /api/rag/ask` | Không yêu cầu Bearer token |
-| Người dùng đã xác thực | Booking, tài sản, QR, mượn/trả, kiểm kê, Agent | Bearer token hợp lệ |
+| Công khai | `GET /api/suc-khoe`, `GET /api/rooms`, `POST /api/rag/ask`, `POST /api/auth/login` | Không bắt buộc đăng nhập |
+| Người dùng đã xác thực | `GET /api/auth/me`, Booking, tài sản, QR, mượn/trả, kiểm kê, Agent | Bearer token hợp lệ |
+| Đăng xuất | `POST /api/auth/logout` | Gửi session token để thu hồi session |
 | Nhân viên chuyên trách | Nhắc trả, ngoại lệ, audit | Bearer token hợp lệ và vai trò `specialist` hoặc `admin` |
 
-Các API Agent sử dụng `current_owner` trong `main.py`; các router nghiệp vụ dùng `current_owner` trong `auth.py`. Cả hai cùng xác thực token qua `agent_store.authenticate()`.
+Các API nghiệp vụ dùng `current_owner` trong `auth.py` hoặc `main.py`; cả hai xác thực thông tin qua `agent_store.authenticate()`.
 
 ## 6. Chế độ Ollama và offline
 
@@ -234,7 +249,7 @@ Các API đặt phòng, tài sản, kiểm kê và nhắc trả được xử l�
 - Chưa có bảng trạng thái hủy booking.
 - Bảng `rooms` chưa có giờ mở cửa.
 - Chưa có bảng lịch sử bảo trì thiết bị.
-- Chưa có SSO thực tế; xác thực hiện tại dùng Bearer token.
+- Chưa có SSO thực tế; xác thực hiện tại dùng mật khẩu để cấp session Bearer hoặc Bearer token được provision trên máy chủ.
 - Chưa có bộ lập lịch nhắc trả tích hợp trong ứng dụng.
 - Dashboard F5 cần tích hợp API thống kê do TV3 cung cấp.
 

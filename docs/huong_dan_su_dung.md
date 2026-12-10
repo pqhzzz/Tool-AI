@@ -6,12 +6,13 @@ Sau khi cài thư viện và sinh dữ liệu theo README, chạy hai lệnh t�
 
 ```powershell
 python scripts/chuan_bi_jsqr.py
-python -m app.agent_store --user USER001
+python -m app.accounts --user USER001 --role member
+python -m app.accounts --user LAB-STAFF --role specialist
 ```
 
-Lệnh thứ hai cấp Bearer token cho tài khoản demo. Giữ token riêng tư. Chạy FastAPI, mở `http://127.0.0.1:8000/labdesk/`, dán token và bấm **Kết nối**. Token chỉ giữ trong phiên trang hiện tại. **Ngắt kết nối** sẽ tải lại trang và bỏ token.
+Người quản trị máy chủ chạy lệnh cấp tài khoản và nhập mật khẩu riêng theo lời nhắc. Chạy lại cùng mã để đặt mật khẩu và vai trò mới; các phiên đăng nhập bằng mật khẩu của tài khoản đó bị thu hồi. Vai trò hợp lệ: member, specialist, admin.
 
-Tùy chọn **Góc nhìn giao diện** dùng để chọn màn hình. Máy chủ vẫn kiểm tra quyền theo tài khoản. Mở tệp `web/index.html` trực tiếp sẽ chạy bản mô phỏng độc lập.
+Chạy FastAPI và mở http://127.0.0.1:8000/labdesk/. Đăng nhập bằng tài khoản vừa cấp hoặc chọn **Dùng token đã cấp** để kết nối theo cách cũ. Quyền do máy chủ cấp, không chọn được trên giao diện thật. Phiên mật khẩu có hạn 8 giờ; tải lại trang cần đăng nhập lại. **Đăng xuất** thu hồi phiên mật khẩu hiện tại. Mở HTML trực tiếp chỉ chạy bản mô phỏng.
 
 ## Đặt phòng
 
@@ -33,11 +34,11 @@ Nếu camera chưa mở được, dùng **Chọn ảnh QR** hoặc nhập mã. N
 
 ## Trợ lý phòng lab
 
-Chọn **Tra cứu phòng và tài sản** để hỏi theo mã phòng, mã thiết bị hoặc nhóm thiết bị. Kết quả có nguồn CSV. Chọn **Đặt phòng, mượn hoặc trả thiết bị** nếu muốn trợ lý chuẩn bị thao tác.
+Ở chế độ mặc định **Tự nhận biết yêu cầu**, có thể hỏi “TS0004 đang ở phòng nào?” hoặc yêu cầu “Bạn cho mình mượn chiếc máy có mã TS0004 nhé”. Tra cứu đọc danh mục SQLite; yêu cầu mượn cần một mã thiết bị rõ ràng. Chọn **Chỉ tra cứu** nếu không muốn lập đề xuất.
 
 Kiểm tra chi tiết thẻ rồi bấm **Xác nhận** hoặc **Hủy**. Với Ollama ngoại tuyến, tra cứu danh mục vẫn hoạt động. Để gửi thao tác trong lúc trợ lý ngoại tuyến, dùng trực tiếp màn hình đặt phòng hoặc mượn/trả.
 
-Phiếu mượn do trợ lý tạo hiện chưa có hạn trả. Nếu cần theo dõi quá hạn, tạo phiếu từ **Phiếu mượn của tôi** và nhập hạn trả. Nếu trợ lý không tạo được đề xuất trả thiết bị, dùng nút **Trả thiết bị** trên phiếu.
+Phiếu mượn do trợ lý tạo có hạn trả sau 7 ngày kể từ ngày xác nhận. Nếu cần hạn khác, tạo phiếu từ **Phiếu mượn của tôi** và nhập hạn trả.
 
 ![Tra cứu có nguồn và thẻ xác nhận](anh-giao-dien/tro-ly.png)
 

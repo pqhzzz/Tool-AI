@@ -20,7 +20,7 @@ class ApiError extends Error {
 }
 
 async function apiRequest(path, { body, auth = true, token = apiToken, blob = false } = {}) {
-  if (auth && !token) throw new ApiError(401, "Dán token của tài khoản demo để kết nối trước.");
+  if (auth && !token) throw new ApiError(401, "Vui lòng đăng nhập trước.");
   const headers = {};
   if (auth) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -41,8 +41,9 @@ async function apiRequest(path, { body, auth = true, token = apiToken, blob = fa
       403: "Tài khoản không có quyền thực hiện thao tác này.",
       422: "Dữ liệu gửi lên không hợp lệ. Hãy kiểm tra thông tin đã nhập.",
     };
-    throw new ApiError(response.status, messages[response.status] ||
-      (typeof error.detail === "string" ? error.detail : `Máy chủ trả lỗi ${response.status}.`));
+    if (response.status === 401 && auth) throw new ApiError(401, messages[401]);
+    throw new ApiError(response.status, typeof error.detail === "string" ? error.detail :
+      (messages[response.status] || `Máy chủ trả lỗi ${response.status}.`));
   }
   return blob ? response.blob() : response.json();
 }
@@ -101,21 +102,25 @@ async function loadApiAssets() {
 
 async function connectApi(event) {
   event.preventDefault();
-  const input = $("#api-token");
-  const button = event.target.querySelector("button");
-  const token = input.value.trim();
+  const form = event.target;
+  const button = form.querySelector("button");
   button.disabled = true;
   showMessage("#api-status", "Đang xác thực với backend…");
   try {
-    const bookings = await apiRequest("/api/bookings", { token });
+    const token = form.id === "api-login" ? $("#api-token").value.trim() :
+      (await apiRequest("/api/auth/login", { auth: false, body: Object.fromEntries(new FormData(form)) })).token;
+    const [profile, bookings] = await Promise.all([
+      apiRequest("/api/auth/me", { token }), apiRequest("/api/bookings", { token }),
+    ]);
     apiToken = token;
-    input.value = "";
-    event.target.hidden = true;
+    form.reset();
+    $("#account-login").hidden = $("#token-access").hidden = true;
+    role.value = { admin: "van-phong", specialist: "chuyen-vien" }[profile.role] || "nguoi-dung";
     $("#api-logout").hidden = false;
     replaceApiBookings(bookings);
-    showMessage("#api-status", "Đã kết nối. Token chỉ được giữ đến khi tải lại trang.");
-    if (!rooms.length) await loadApiRooms();
+    showMessage("#api-status", `Đã đăng nhập: ${profile.username}.`);
     openPage();
+    if (!rooms.length) await loadApiRooms();
   } catch (error) {
     showMessage("#api-status", error.message, true);
   } finally {
@@ -126,17 +131,28 @@ async function connectApi(event) {
 function setupApiMode() {
   $("#api-access").hidden = false;
   $("#mode-text").textContent = "Đang dùng backend";
-  $("#role-label").textContent = "Góc nhìn giao diện";
+  $("#role-label").textContent = "Vai trò";
+  role.disabled = true;
+  role.value = "nguoi-dung";
+  role.querySelector('[value="van-phong"]').textContent = "Quản trị viên";
   $("#booking-intro").textContent = "Xem lịch bận chung theo ngày hoặc tuần. Khung giờ hiển thị theo giờ Việt Nam.";
-  showMessage("#availability-status", "Kết nối bằng token để xem lịch bận chung.");
+  showMessage("#availability-status", "Đăng nhập để xem lịch bận chung.");
   $("#booking-purpose").hidden = true;
   bookingForm.elements.purpose.required = false;
   $("#history-scope").hidden = false;
-  showMessage("#inventory-history-status", "Kết nối bằng token để xem lịch sử kiểm kê.");
+  showMessage("#inventory-history-status", "Đăng nhập để xem lịch sử kiểm kê.");
   inventoryForm.elements.code.placeholder = "Ví dụ: TS0001";
   $("#report-intro").textContent = "Số liệu minh họa. API báo cáo toàn hệ thống đang chờ tích hợp.";
   $("#api-login").addEventListener("submit", connectApi);
-  $("#api-logout").addEventListener("click", () => location.reload());
-  showMessage("#api-status", "Nhập token demo để xem và thao tác trên dữ liệu backend.");
+  $("#account-login").addEventListener("submit", connectApi);
+  $("#api-logout").addEventListener("click", async () => {
+    try {
+      await apiRequest("/api/auth/logout", { body: {} });
+      location.reload();
+    } catch (error) {
+      showMessage("#api-status", error.message, true);
+    }
+  });
+  showMessage("#api-status", "Đăng nhập để sử dụng LabDesk.");
   loadApiRooms().catch((error) => showMessage("#booking-status", error.message, true));
 }

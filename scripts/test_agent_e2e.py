@@ -7,7 +7,8 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app import agent_store, config
+from app import agent_store, config, db_ops
+from app.audit_ops import list_audit_log
 from app.main import app
 
 PROMPT = "Đặt LAB01 từ 08:00 đến 10:00 ngày 08/12/2027, múi giờ +07:00."
@@ -64,6 +65,18 @@ def test_confirm_once_and_recheck_conflict(api):
     assert len(confirmed) == 1
     assert tuple(confirmed[0])[:3] == ("A", "booking", str(after[0][-1][0]))
     assert json.loads(confirmed[0]["details_json"])["arguments"] == SLOT
+
+
+def test_confirm_rolls_back_business_write_and_token_when_audit_fails(api):
+    propose, confirm, _ = api
+    token = propose().json()["token"]
+    before = snapshot()
+    with patch("app.agent_store.append_audit_log_conn", side_effect=db_ops.DataError(503, "Audit unavailable")):
+        assert confirm(token).status_code == 503
+    assert snapshot() == before
+    assert not any(event["action"] == "agent.confirmed" for event in list_audit_log())
+    assert confirm(token).status_code == 200
+    assert sum(event["action"] == "agent.confirmed" for event in list_audit_log()) == 1
 
 
 def test_booking_clarification_is_scoped_and_requires_confirmation(api):

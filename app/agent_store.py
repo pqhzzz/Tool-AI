@@ -6,7 +6,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from . import agent_tools, config, rag, db as database, db_ops
 from .audit_ops import append_audit_log_conn
@@ -39,6 +39,8 @@ def connection(*, write=False):
             yield db
     except sqlite3.OperationalError as exc:
         raise StoreError(503, "DB agent chưa sẵn sàng.") from exc
+    except db_ops.DataError as exc:
+        raise StoreError(exc.status, str(exc)) from exc
 
 
 def initialize():
@@ -132,30 +134,16 @@ def authenticate(token):
 def inspect_action(db, action, args, owner):
     """Công cụ đọc cố định; không nhận SQL hoặc danh tính do mô hình cung cấp."""
     if action == "create_booking":
-        room = args["room_id"]
-        if not db.execute("SELECT 1 FROM rooms WHERE id=?", (room,)).fetchone():
-            raise StoreError(404, "Phòng không tồn tại.")
-        busy = db.execute("SELECT 1 FROM bookings WHERE room=? AND start<? AND end>? LIMIT 1",
-                          (room, utc(args["end"]), utc(args["start"]))).fetchone()
-        if busy:
-            raise StoreError(409, "Phòng đã có lịch trong khoảng này.")
+        db_ops.check_booking(db, args["room_id"], utc(args["start"]), utc(args["end"]))
     elif action == "create_loan":
-        asset = args["asset_id"]
-        row = db.execute("SELECT status FROM assets WHERE id=?", (asset,)).fetchone()
-        if not row:
-            raise StoreError(404, "Tài sản không tồn tại.")
-        if row["status"] != "available" or db.execute(
-            "SELECT 1 FROM loans WHERE asset=? AND returned IS NULL", (asset,)
-        ).fetchone():
-            raise StoreError(409, "Tài sản chưa sẵn sàng để mượn.")
+        db_ops.check_loan_asset(db, args["asset_id"])
     elif action == "return_loan":
-        row = db.execute("SELECT owner,returned FROM loans WHERE id=?", (args["loan_id"],)).fetchone()
-        if not row or row["owner"] != owner:
-            raise StoreError(403, "Không có quyền trả lượt mượn này.")
-        if row["returned"] is not None:
-            raise StoreError(409, "Lượt mượn đã trả.")
+        db_ops.check_return_loan(db, args["loan_id"], owner)
     else:
         raise StoreError(422, "Hành động không được hỗ trợ.")
+
+
+AGENT_LOAN_DAYS = 7
 
 
 _LOOKUPS = {
@@ -262,36 +250,26 @@ def confirm(owner, token, *, execute=True, clock=time.time):
         proposal = json.loads(row["payload"])
         action, args = proposal["action"], proposal["arguments"]
 
-        inspect_action(db, action, args, owner)
-
         db.execute("DELETE FROM confirmations WHERE hash=?", (key,))
 
         if not execute:
+            inspect_action(db, action, args, owner)
             return proposal
 
         if action == "create_booking":
-            result = db.execute(
-                "INSERT INTO bookings(room,start,end,owner) VALUES(?,?,?,?)",
-                (args["room_id"], utc(args["start"]), utc(args["end"]), owner),
-            )
-            entity_type = "booking"
-            entity_id = result.lastrowid
-
+            result = db_ops.create_booking(**args, owner=owner, connection=db)
+            entity_type, entity_id = "booking", result["booking_id"]
         elif action == "create_loan":
-            result = db.execute(
-                "INSERT INTO loans(asset,owner) VALUES(?,?)",
-                (args["asset_id"], owner),
-            )
-            entity_type = "loan"
-            entity_id = result.lastrowid
-
+            borrowed = datetime.now(agent_tools.VIETNAM).date()
+            due = borrowed + timedelta(days=AGENT_LOAN_DAYS)
+            result = db_ops.create_loan(args["asset_id"], owner, borrowed.isoformat(),
+                                        due.isoformat(), connection=db)
+            entity_type, entity_id = "loan", result["loan_id"]
+        elif action == "return_loan":
+            result = db_ops.return_loan(args["loan_id"], owner, connection=db)
+            entity_type, entity_id = "loan", int(result["loan_id"])
         else:
-            db.execute(
-                "UPDATE loans SET returned=? WHERE id=?",
-                (datetime.now(timezone.utc).isoformat(), args["loan_id"]),
-            )
-            entity_type = "loan"
-            entity_id = int(args["loan_id"])
+            raise StoreError(422, "Hành động không được hỗ trợ.")
 
         append_audit_log_conn(
             db,

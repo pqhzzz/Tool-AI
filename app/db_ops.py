@@ -1,5 +1,6 @@
 """Core database operations for CK10."""
 import sqlite3
+from contextlib import nullcontext
 from uuid import uuid4
 from datetime import date, datetime, time, timedelta, timezone
 
@@ -143,7 +144,15 @@ def list_busy_intervals(start, end, *, room_id=None):
     return [dict(row) for row in rows]
 
 
-def create_booking(room_id, start, end, owner):
+def check_booking(conn, room_id, start, end):
+    if not conn.execute("SELECT 1 FROM rooms WHERE id=?", (room_id,)).fetchone():
+        raise DataError(404, "Phòng không tồn tại.")
+    if conn.execute("SELECT 1 FROM bookings WHERE room=? AND start<? AND end>?",
+                    (room_id, end, start)).fetchone():
+        raise DataError(409, "Phòng đã có lịch trong khoảng thời gian này.")
+
+
+def create_booking(room_id, start, end, owner, *, connection=None):
     start_utc = _utc_datetime(start, "start")
     end_utc = _utc_datetime(end, "end")
 
@@ -153,13 +162,8 @@ def create_booking(room_id, start, end, owner):
         raise DataError(422, "Thiếu người đặt phòng.")
 
     try:
-        with db.connection(write=True) as conn:
-            exists = conn.execute(
-                "SELECT 1 FROM rooms WHERE id=?", (room_id,)
-            ).fetchone()
-            if not exists:
-                raise DataError(404, "Phòng không tồn tại.")
-
+        with (db.connection(write=True) if connection is None else nullcontext(connection)) as conn:
+            check_booking(conn, room_id, start_utc, end_utc)
             result = conn.execute(
                 """
                 INSERT INTO bookings(room, start, end, owner)
@@ -204,7 +208,17 @@ def list_loans(*, owner=None, active_only=False, due_before=None, limit=None):
     return [dict(row) for row in rows]
 
 
-def create_loan(asset_id, owner, borrowed, due):
+def check_loan_asset(conn, asset_id):
+    asset = conn.execute("SELECT status FROM assets WHERE id=?", (asset_id,)).fetchone()
+    if not asset:
+        raise DataError(404, "Không tìm thấy tài sản.")
+    if asset["status"] != "available":
+        raise DataError(409, "Tài sản chưa sẵn sàng để mượn.")
+    if conn.execute("SELECT 1 FROM loans WHERE asset=? AND returned IS NULL", (asset_id,)).fetchone():
+        raise DataError(409, "Tài sản đang có lượt mượn chưa trả.")
+
+
+def create_loan(asset_id, owner, borrowed, due, *, connection=None):
     borrowed_date = _iso_date(borrowed, "borrowed")
     due_date = _iso_date(due, "due")
 
@@ -214,23 +228,8 @@ def create_loan(asset_id, owner, borrowed, due):
         raise DataError(422, "Thiếu người mượn.")
 
     try:
-        with db.connection(write=True) as conn:
-            asset = conn.execute(
-                "SELECT status FROM assets WHERE id=?", (asset_id,)
-            ).fetchone()
-
-            if not asset:
-                raise DataError(404, "Tài sản không tồn tại.")
-            if asset["status"] != "available":
-                raise DataError(409, "Tài sản chưa sẵn sàng để mượn.")
-
-            active = conn.execute(
-                "SELECT 1 FROM loans WHERE asset=? AND returned IS NULL",
-                (asset_id,),
-            ).fetchone()
-            if active:
-                raise DataError(409, "Tài sản đang có lượt mượn chưa trả.")
-
+        with (db.connection(write=True) if connection is None else nullcontext(connection)) as conn:
+            check_loan_asset(conn, asset_id)
             result = conn.execute(
                 """
                 INSERT INTO loans(asset, owner, borrowed, due, returned)
@@ -247,20 +246,19 @@ def create_loan(asset_id, owner, borrowed, due):
     return {"loan_id": loan_id}
 
 
-def return_loan(loan_id, owner):
-    with db.connection(write=True) as conn:
-        row = conn.execute(
-            "SELECT owner, returned FROM loans WHERE id=?",
-            (loan_id,),
-        ).fetchone()
+def check_return_loan(conn, loan_id, owner):
+    row = conn.execute("SELECT owner, returned FROM loans WHERE id=?", (loan_id,)).fetchone()
+    if not row:
+        raise DataError(404, "Không tìm thấy lượt mượn.")
+    if row["owner"] != owner:
+        raise DataError(403, "Bạn không có quyền trả lượt mượn này.")
+    if row["returned"] is not None:
+        raise DataError(409, "Lượt mượn đã được trả.")
 
-        if not row:
-            raise DataError(404, "Không tìm thấy lượt mượn.")
-        if row["owner"] != owner:
-            raise DataError(403, "Bạn không có quyền trả lượt mượn này.")
-        if row["returned"] is not None:
-            raise DataError(409, "Lượt mượn đã được trả.")
 
+def return_loan(loan_id, owner, *, connection=None):
+    with (db.connection(write=True) if connection is None else nullcontext(connection)) as conn:
+        check_return_loan(conn, loan_id, owner)
         returned_at = datetime.now(timezone.utc).isoformat(
             timespec="microseconds"
         )

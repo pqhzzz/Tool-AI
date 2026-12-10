@@ -31,7 +31,7 @@ function describeApiProposal(proposal) {
       return ["Đặt phòng thí nghiệm", `${args.room_id} · ${formatDate(start.date)} ${start.time} – ${formatDate(end.date)} ${end.time} (giờ Việt Nam)`];
     }
     case "create_loan":
-      return ["Mượn thiết bị", `${args.asset_id} · Phiếu từ trợ lý hiện chưa có hạn trả. Dùng biểu mẫu mượn trực tiếp nếu cần đặt hạn.`];
+      return ["Mượn thiết bị", `${args.asset_id} · Hạn trả sau ${proposal.loan_days} ngày kể từ ngày xác nhận (giờ Việt Nam).`];
     case "return_loan":
       return ["Trả thiết bị", `Phiếu mượn #${args.loan_id}`];
     default:

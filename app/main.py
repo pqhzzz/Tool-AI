@@ -77,6 +77,8 @@ def propose(body: AgentRequest, owner: Annotated[str, Depends(current_owner)]):
 
     if proposal.status == "proposed":
         result["token"] = agent.ConfirmationGate().issue(owner, proposal)
+        if proposal.action == "create_loan":
+            result["loan_days"] = agent_store.AGENT_LOAN_DAYS
 
     elif proposal.status in {"rejected", "unavailable"}:
         append_audit_log(

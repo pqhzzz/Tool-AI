@@ -6,7 +6,7 @@ cột “Kết quả” sau khi chạy lại được phép đo với seed, mã 
 | KPI | Ngưỡng | Cách đo | Kết quả | Bằng chứng |
 |---|---:|---|---|---|
 | Đặt trùng trong 50 request đồng thời | 0 | Gửi 50 request cùng phòng/khung giờ; đếm booking hợp lệ | Chưa đo | log + commit |
-| Phát hiện chênh lệch kiểm kê | 100% | So sánh tập discrepancy với `inventory_truth.csv` | Chưa đo | log script + seed |
+| Phát hiện chênh lệch kiểm kê | 100% | So sánh tập discrepancy với `inventory_truth.csv` | 10/10 (100%, seed 2027; dương tính giả 0) | script + seed + commit f28d56b |
 | Agent ghi khi chưa xác nhận | 0 | Chạy ca đề xuất; kiểm tra DB/audit trước và sau khi xác nhận | Chưa đo | audit log |
 | Nhắc trả trùng khi chạy lại | 0 | Chạy job hai lần cùng snapshot; so sánh khóa nghiệp vụ | Chưa đo | DB snapshot |
 | Giảm thời gian kiểm kê | ≥60% | Cùng phòng và số tài sản; đo median tối thiểu 3 lượt | Chưa đo | bảng thời gian |
@@ -51,3 +51,16 @@ Sau khi đối chiếu mã do model trả về với yêu cầu người dùng: 
 (thêm ca model tự điền mã và nhầm số lượng với mã lượt mượn) và **10/10 ca
 live** trên cùng Ollama 0.40.21, `qwen2.5:3b`. Đây là kết quả trên tập ca
 cố định, không phải tỷ lệ chính xác cho mọi yêu cầu.
+
+## Bằng chứng KPI phát hiện chênh lệch kiểm kê
+
+- Lệnh: `python -m scripts.kiem_tra_du_lieu --evaluation-seed 2027`.
+- Seed đánh giá: `2027`; dữ liệu sinh gồm 1.500 tài sản, 8 phòng, 905 booking, 300 lượt mượn và 10 chênh lệch kiểm kê được cài đặt.
+- Kết quả tập độc lập: phát hiện đúng 10/10 chênh lệch (100% trên tập seed 2027), dương tính giả 0.
+- Đối chiếu dữ liệu: baseline 2.893 dòng CSV, 2.883 dòng nghiệp vụ khớp SQLite; held-out 2.899 dòng CSV, 2.889 dòng nghiệp vụ khớp SQLite.
+- Kiểm tra phụ: quá hạn 20/20, dương tính giả 0; đặt, mượn, trả 3/3 thao tác đúng và chặn xác nhận lặp.
+- Lệnh kết thúc với kết quả `OK`.
+- Commit tại thời điểm chạy đo: `f28d56b`.
+- Môi trường: Python 3.12.0; Microsoft Windows 11 Home Single Language.
+- Thời điểm chạy: `2026-12-10 22:54:30 +07:00`.
+- Phạm vi: dữ liệu mô phỏng theo một seed cố định; kết quả không đại diện cho mọi tập dữ liệu thực tế. Dữ liệu held-out được sinh trong thư mục tạm, không sửa `data/`.

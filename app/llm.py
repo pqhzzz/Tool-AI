@@ -1,51 +1,116 @@
-"""Kết nối mô hình ngôn ngữ chạy cục bộ qua Ollama (Buổi 1).
-
-- chat(): gọi /api/chat, temperature = 0 để kết quả ổn định, dễ kiểm thử.
-- embed(): gọi /api/embed để nhúng văn bản (Buổi 6).
-- co_ollama(): kiểm tra Ollama có chạy không. Khi LLM_MODE=auto mà Ollama không chạy,
-  các mô-đun RAG và agent chuyển sang chế độ offline (không cần mô hình), để hệ thống
-  vẫn vận hành an toàn và có thể kiểm thử tự động trên máy CI.
-"""
-import time
+import logging
+import math
+from time import monotonic
 
 import httpx
 
 from . import config
 
-_trang_thai = {"luc": 0.0, "co": False}
+logger = logging.getLogger(__name__)
+_readiness = None
+
+
+class OllamaError(RuntimeError):
+    """Lỗi tại ranh giới HTTP hoặc hợp đồng phản hồi của Ollama."""
+
+
+def _request(path, validate, *, body=None):
+    started = monotonic()
+    url = f"{config.OLLAMA_URL.rstrip('/')}{path}"
+    try:
+        if body is None:
+            response = httpx.get(url, timeout=config.OLLAMA_CONNECT_TIMEOUT)
+        else:
+            timeout = httpx.Timeout(config.OLLAMA_READ_TIMEOUT, connect=config.OLLAMA_CONNECT_TIMEOUT)
+            response = httpx.post(url, json=body, timeout=timeout)
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise OllamaError("invalid_response")
+        result = validate(payload)
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, RecursionError, OllamaError) as exc:
+        if isinstance(exc, httpx.HTTPStatusError):
+            reason = f"http_{exc.response.status_code}"
+        elif isinstance(exc, (ValueError, RecursionError)):
+            reason = "invalid_json"
+        elif isinstance(exc, OllamaError):
+            reason = str(exc)
+        else:
+            reason = type(exc).__name__
+        logger.warning("Ollama path=%s latency_ms=%.1f error=%s",
+                       path, (monotonic() - started) * 1000, reason)
+        raise OllamaError(reason) from exc
+    logger.info("Ollama path=%s latency_ms=%.1f", path, (monotonic() - started) * 1000)
+    return result
+
+
+def _check_model(payload, model):
+    models = payload.get("models")
+    if not isinstance(models, list) or any(
+        not isinstance(item, dict) or not isinstance(item.get("name"), str)
+        for item in models
+    ):
+        raise OllamaError("invalid_response")
+    tag = model if ":" in model.rsplit("/", 1)[-1] else f"{model}:latest"
+    if not any(item["name"] in (model, tag) for item in models):
+        raise OllamaError("model_not_loaded")
 
 
 def co_ollama() -> bool:
+    global _readiness
     if config.LLM_MODE == "offline":
         return False
-    if time.time() - _trang_thai["luc"] < 30:          # nhớ kết quả 30 giây
-        return _trang_thai["co"]
-    try:
-        r = httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=2)
-        ten = [m["name"] for m in r.json().get("models", [])]
-        model = config.MO_HINH_SINH
-        tag = model if ":" in model.rsplit("/", 1)[-1] else f"{model}:latest"
-        co = r.status_code == 200 and tag in ten
-    except Exception:
-        co = False
-    if config.LLM_MODE == "ollama" and not co:
-        raise RuntimeError("LLM_MODE=ollama nhưng không kết nối được Ollama hoặc chưa tải mô hình.")
-    _trang_thai.update(luc=time.time(), co=co)
-    return co
+    key = (config.OLLAMA_URL, config.MO_HINH_SINH)
+    cached = _readiness
+    if cached and cached[0] == key and monotonic() < cached[1]:
+        error = cached[2]
+    else:
+        error = None
+        try:
+            _request("/api/tags", lambda payload: _check_model(payload, key[1]))
+        except OllamaError as exc:
+            error = str(exc)
+        _readiness = (key, monotonic() + (2 if error else 30), error)
+    if error and config.LLM_MODE == "ollama":
+        raise OllamaError(error)
+    return error is None
+
+
+def _chat_response(payload):
+    message = payload.get("message")
+    if not isinstance(message, dict):
+        raise OllamaError("invalid_response")
+    calls = message.get("tool_calls")
+    if ((calls is not None and not isinstance(calls, list))
+            or (not isinstance(message.get("content"), str) and not calls)):
+        raise OllamaError("invalid_response")
+    return payload
 
 
 def chat(messages: list, tools: list | None = None) -> dict:
+    global _readiness
     body = {"model": config.MO_HINH_SINH, "messages": messages, "stream": False,
             "options": {"temperature": 0}}
     if tools:
         body["tools"] = tools
-    r = httpx.post(f"{config.OLLAMA_URL}/api/chat", json=body, timeout=180)
-    r.raise_for_status()
-    return r.json()   # gồm message, prompt_eval_count (số token đầu vào thực tế)
+    try:
+        return _request("/api/chat", _chat_response, body=body)
+    except OllamaError:
+        _readiness = None
+        raise
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    r = httpx.post(f"{config.OLLAMA_URL}/api/embed",
-                   json={"model": config.MO_HINH_NHUNG, "input": texts}, timeout=180)
-    r.raise_for_status()
-    return r.json()["embeddings"]
+    def embeddings(payload):
+        vectors = payload.get("embeddings")
+        if (not isinstance(vectors, list) or len(vectors) != len(texts)
+                or any(not isinstance(vector, list) or not vector or any(
+                    type(value) not in (int, float)
+                    or (isinstance(value, float) and not math.isfinite(value))
+                    for value in vector
+                ) for vector in vectors)
+                or len({len(vector) for vector in vectors}) > 1):
+            raise OllamaError("invalid_response")
+        return vectors
+
+    return _request("/api/embed", embeddings, body={"model": config.MO_HINH_NHUNG, "input": texts})

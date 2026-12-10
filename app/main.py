@@ -31,7 +31,11 @@ app.include_router(tu_dong.router)
 @app.get("/api/suc-khoe")
 def suc_khoe():
     """Kiểm tra máy chủ sống và chế độ mô hình (ollama/offline)."""
-    return {"ok": True, "llm": "ollama" if llm.co_ollama() else "offline"}
+    try:
+        ready = llm.co_ollama()
+    except llm.OllamaError:
+        ready = False
+    return {"ok": True, "llm": "ollama" if ready else "offline"}
 
 
 class AgentRequest(BaseModel):

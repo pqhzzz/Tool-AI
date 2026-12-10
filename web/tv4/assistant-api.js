@@ -1,7 +1,10 @@
 "use strict";
 
+const assistantSessionId = globalThis.crypto?.randomUUID?.();
+
 function configureApiAssistant() {
   $("#assistant-mode").hidden = false;
+  $("#assistant-intent").querySelector('[value="action"]').textContent = "Kiểm tra lịch, đặt phòng, mượn hoặc trả";
   $("#assistant-description").textContent = "Tra cứu phòng và tài sản, đặt phòng, mượn hoặc trả thiết bị.";
   $("#assistant-message").placeholder = "Ví dụ: TS0001 ở phòng nào?";
   $("#assistant-intro").textContent =
@@ -54,7 +57,9 @@ async function handleApiAssistant(text) {
       }
       return;
     }
-    const proposal = await apiRequest("/api/agent/propose", { body: { request: text } });
+    const proposal = await apiRequest("/api/agent/propose", {
+      body: { request: text, session_id: assistantSessionId },
+    });
     const details = proposal.status === "proposed" && proposal.token && describeApiProposal(proposal);
     if (!details) {
       appendMessage("Trợ lý", proposal.reason || "Máy chủ chưa tạo được đề xuất.");

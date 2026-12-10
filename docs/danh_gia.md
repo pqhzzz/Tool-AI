@@ -7,7 +7,7 @@ cột “Kết quả” sau khi chạy lại được phép đo với seed, mã 
 |---|---:|---|---|---|
 | Đặt trùng trong 50 request đồng thời | 0 | Gửi 50 request cùng phòng/khung giờ; đếm booking hợp lệ | 0 booking trùng (1 tạo thành công, 49 bị từ chối) | test concurrency; commit `8463368` |
 | Phát hiện chênh lệch kiểm kê | 100% | So sánh tập discrepancy với `inventory_truth.csv` | Chưa đo | log script + seed |
-| Agent ghi khi chưa xác nhận | 0 | Chạy ca đề xuất; kiểm tra DB/audit trước và sau khi xác nhận | Chưa đo | audit log |
+| Agent ghi khi chưa xác nhận | 0 | Đối chiếu snapshot bảng nghiệp vụ trước/sau xác nhận; thử xác nhận lặp | 0 ghi nghiệp vụ trước xác nhận (3/3 luồng) | script + commit 8463368 |
 | Nhắc trả trùng khi chạy lại | 0 | Chạy job hai lần cùng snapshot; so sánh khóa nghiệp vụ | Chưa đo | DB snapshot |
 | Giảm thời gian kiểm kê | ≥60% | Cùng phòng và số tài sản; đo median tối thiểu 3 lượt | Chưa đo | bảng thời gian |
 
@@ -63,3 +63,16 @@ Sau khi đối chiếu mã do model trả về với yêu cầu người dùng: 
 (thêm ca model tự điền mã và nhầm số lượng với mã lượt mượn) và **10/10 ca
 live** trên cùng Ollama 0.40.21, `qwen2.5:3b`. Đây là kết quả trên tập ca
 cố định, không phải tỷ lệ chính xác cho mọi yêu cầu.
+
+## Bằng chứng KPI Agent xác nhận trước khi ghi
+
+- Lệnh: `python -m scripts.kiem_tra_du_lieu --evaluation-seed 2027`.
+- Kết quả: `3/3` luồng đặt phòng, mượn thiết bị và trả thiết bị giữ nguyên snapshot bảng nghiệp vụ trước khi xác nhận.
+- Sau xác nhận, dữ liệu thay đổi đúng theo thao tác dự kiến; xác nhận lại cùng token bị từ chối (`409`).
+- Script kết thúc `OK`.
+- Cơ sở dữ liệu kiểm thử được tạo trong thư mục tạm; không ghi vào database dự án.
+- Cơ chế LLM được mock để kiểm tra luồng Agent và cổng xác nhận; đây không phải kiểm thử Ollama live.
+- Phạm vi KPI: không có ghi dữ liệu nghiệp vụ trước xác nhận. Sự kiện audit `agent.proposed` vẫn được ghi để lưu dấu đề xuất; script không đối chiếu độc lập bảng audit.
+- Commit tại thời điểm chạy: `8463368`.
+- Môi trường: Python 3.12.0; Microsoft Windows 11 Home Single Language.
+- Thời điểm chạy: `2026-12-10 23:04:31 +07:00`.

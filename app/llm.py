@@ -93,6 +93,8 @@ def chat(messages: list, tools: list | None = None) -> dict:
             "options": {"temperature": 0}}
     if tools:
         body["tools"] = tools
+    else:
+        body["format"] = "json"
     try:
         return _request("/api/chat", _chat_response, body=body)
     except OllamaError:

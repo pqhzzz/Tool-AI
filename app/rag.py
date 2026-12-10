@@ -65,7 +65,9 @@ def _records(question: str) -> Iterator[dict[str, str]]:
             if (assets and code not in assets or categories and normalize(row["category"] or "") not in categories
                     or status and row["status"] not in status):
                 continue
-            fact = f"{code}: {row['category'] or 'chưa phân loại'}, phòng {room}, tình trạng kỹ thuật {row['status']}."
+            availability = ("đang được mượn" if row["is_borrowed"] else
+                            "có thể mượn" if row["status"] == "available" else "không thể mượn")
+            fact = f"{code}: {row['category'] or 'chưa phân loại'}, phòng {room}, tình trạng kỹ thuật {row['status']}; {availability}."
             yield {"source": f"assets#{code}", "text": fact}
         elif not capacity or (row["capacity"] >= minimum and (maximum is None or row["capacity"] <= maximum)):
             yield _room_record(row)
@@ -146,6 +148,9 @@ def _free_rooms(match):
 
 def answer(question: str, *, owner: str | None = None) -> dict:
     query = normalize(question)
+    query = re.sub(r"^(?:toi|minh|em) muon (?:biet|hoi|xem|tra cuu|tim hieu) ", "", query)
+    if re.fullmatch(r"(?:thiet bi )?ts\d+ (?:co |con )?(?:the )?muon (?:duoc )?khong", query):
+        return _result(retrieve(question), "Không tìm thấy thiết bị này.")
     if any(pattern.fullmatch(query) for pattern in (_LOAN_COUNT, _MY_LOANS, _MY_OVERDUE)):
         return _loan_answer(query, owner)
     free_room = _FREE_ROOM.fullmatch(query)

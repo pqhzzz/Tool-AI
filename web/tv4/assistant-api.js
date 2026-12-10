@@ -9,16 +9,16 @@ function configureApiAssistant() {
   $("#assistant-message").placeholder = "Ví dụ: TS0001 ở phòng nào?";
   $("#assistant-intro").textContent =
     "Tra cứu danh mục hoặc gửi yêu cầu cho trợ lý. Máy chủ chỉ ghi thao tác sau khi bạn xác nhận.";
+  const tomorrow = formatDate(labStamp(Date.now() + 86400000).date);
   const examples = [
-    ["Thử đặt phòng", "Đặt LAB01 từ 08:00 đến 10:00 ngày 10/12/2026, múi giờ +07:00.", "action"],
-    ["Thử mượn thiết bị", "Cho tôi mượn thiết bị TS0004.", "action"],
-    ["Tra cứu tài sản", "TS0001 ở phòng nào?", "lookup"],
+    ["Thử đặt phòng", `Đặt LAB01 từ 08:00 đến 10:00 ngày ${tomorrow}, múi giờ +07:00.`],
+    ["Thử mượn thiết bị", "Cho mình mượn một máy chiếu nhé."],
+    ["Tra cứu tài sản", "TS0001 ở phòng nào?"],
   ];
   for (const [index, button] of [...$("#assistant-examples").children].entries()) {
-    const [label, question, intent] = examples[index];
+    const [label, question] = examples[index];
     button.textContent = label;
     button.dataset.question = question;
-    button.dataset.intent = intent;
   }
 }
 
@@ -39,12 +39,22 @@ function describeApiProposal(proposal) {
   }
 }
 
+function isCatalogQuestion(text) {
+  const words = text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+  if (/\b(?:co the muon|muon duoc|con muon)\b/.test(words) && !/\bts\d+\b/.test(words)) return false;
+  if (/\b(dat|tra phieu|tra luot|tra thiet bi|tra ts\d+|qua han|cua toi|ngay mai|con trong|tu \d+h)\b/.test(words)) return false;
+  if (/\b(tra cuu|thong tin|tim|xem|kiem tra|o dau|phong nao|bao nhieu|tinh trang)\b/.test(words)) return true;
+  if (/\bmuon\b/.test(words)) return /\bts\d+ (?:co |con )?(?:the )?muon (?:duoc )?khong\b/.test(words);
+  return /\b(ts\d+|lab\d+|phong|thiet bi|tai san|laptop|may chieu|may do|kinh hien vi)\b/.test(words);
+}
+
 async function handleApiAssistant(text) {
   const form = $("#assistant-form");
   const button = form.querySelector('button[type="submit"]');
   const progress = $("#assistant-progress");
   if (button.disabled) return;
-  const lookup = $("#assistant-intent").value === "lookup";
+  const mode = $("#assistant-intent").value;
+  const lookup = mode === "lookup" || (mode === "auto" && isCatalogQuestion(text));
   appendMessage("Bạn", text, true);
   form.setAttribute("aria-busy", "true");
   button.disabled = true;

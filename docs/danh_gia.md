@@ -5,11 +5,23 @@ cột “Kết quả” sau khi chạy lại được phép đo với seed, mã 
 
 | KPI | Ngưỡng | Cách đo | Kết quả | Bằng chứng |
 |---|---:|---|---|---|
-| Đặt trùng trong 50 request đồng thời | 0 | Gửi 50 request cùng phòng/khung giờ; đếm booking hợp lệ | Chưa đo | log + commit |
+| Đặt trùng trong 50 request đồng thời | 0 | Gửi 50 request cùng phòng/khung giờ; đếm booking hợp lệ | 0 booking trùng (1 tạo thành công, 49 bị từ chối) | test concurrency; commit `8463368` |
 | Phát hiện chênh lệch kiểm kê | 100% | So sánh tập discrepancy với `inventory_truth.csv` | Chưa đo | log script + seed |
 | Agent ghi khi chưa xác nhận | 0 | Chạy ca đề xuất; kiểm tra DB/audit trước và sau khi xác nhận | Chưa đo | audit log |
 | Nhắc trả trùng khi chạy lại | 0 | Chạy job hai lần cùng snapshot; so sánh khóa nghiệp vụ | Chưa đo | DB snapshot |
 | Giảm thời gian kiểm kê | ≥60% | Cùng phòng và số tài sản; đo median tối thiểu 3 lượt | Chưa đo | bảng thời gian |
+
+### Bằng chứng KPI F2 — 50 request đặt phòng đồng thời
+
+- Test: `tests/test_tv2_bookings.py::test_booking_concurrent_50_requests_no_overlap`.
+- Kết quả: `1 passed` trong 2.19 giây; 1 request HTTP 201, 49 request HTTP 409.
+- Database SQLite tạm: xác nhận đúng 1 booking cho phòng và khung giờ được gửi đồng thời.
+- Commit khi chạy: `8463368`.
+- Môi trường: Python 3.12.0; Microsoft Windows 11 Home Single Language.
+- Thời điểm chạy: `2026-12-10 22:46:31 +07:00`.
+- Seed: Không áp dụng; test không dùng dữ liệu ngẫu nhiên, sử dụng database tạm.
+- Cảnh báo: một `DeprecationWarning` từ Starlette/AnyIO; không ảnh hưởng kết quả test.
+- Phạm vi: xác nhận tính đúng đắn khi có request đồng thời, không phải benchmark tải production.
 
 ## Kiểm tra dữ liệu tái lập
 

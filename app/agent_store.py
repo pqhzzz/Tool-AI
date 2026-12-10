@@ -294,5 +294,13 @@ if __name__ == "__main__":
     parser.add_argument("--user", help="Cấp bearer token mới cho mã người dùng demo")
     args = parser.parse_args()
     initialize()
+
+    from .accounts import ensure_default_admin
+
+    if ensure_default_admin():
+        print("Created default admin LAB-ADMIN (admin).")
+    else:
+        print("Default admin LAB-ADMIN exists; password unchanged.")
+
     if args.user:
         print(provision(args.user))

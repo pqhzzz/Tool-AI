@@ -272,7 +272,21 @@ Token chỉ hiển thị khi cấp mới. Cần lưu giữ an toàn và không c
 
 
 
-Tài khoản mới có vai trò mặc định `member`. Hiện tại chưa có CLI quản trị an toàn để cấp vai trò `specialist` hoặc `admin`.
+Lệnh khởi tạo CSDL tự động bảo đảm tài khoản quản trị mặc định:
+
+- Tên đăng nhập: `LAB-ADMIN`
+- Mật khẩu mặc định: `123456789az`
+- Vai trò: `admin`
+
+Mật khẩu được băm bằng `scrypt` trước khi lưu vào CSDL. Nếu tài khoản đã tồn tại, khởi tạo lại không đặt lại mật khẩu và không xóa phiên đăng nhập.
+
+Để đổi mật khẩu quản trị, chạy lệnh sau và nhập mật khẩu mới theo lời nhắc:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.accounts --user LAB-ADMIN --role admin
+```
+
+Tài khoản demo được tạo qua `--user` vẫn có vai trò mặc định `member`. Mật khẩu mặc định dành cho môi trường demo của nhóm; cần đổi trước khi sử dụng trong môi trường thực tế.
 
 
 

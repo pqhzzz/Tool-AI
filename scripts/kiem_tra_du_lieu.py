@@ -263,6 +263,7 @@ def evaluate(tables):
     summary = db_ops.get_inventory_summary("seed-LAB01")
     predicted = {(code, "missing") for code in summary["missing_asset_ids"]}
     predicted.update((row["asset_id"], "wrong_room") for row in summary["wrong_room"])
+    predicted.update((code, "wrong_room") for code in summary["extra_asset_ids"])
     truth = {(r["asset_id"], r["discrepancy"]) for r in tables["inventory_truth"]}
     overdue = {r["loan_id"] for r in db_ops.list_loans(active_only=True, due_before=AS_OF.isoformat())}
     overdue_truth = {int(r["loan_id"]) for r in tables["loans"] if r["planted_overdue"] == "1"}

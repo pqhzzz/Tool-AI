@@ -60,9 +60,11 @@ async function refreshAvailability() {
   } catch (error) {
     if (request !== availabilityRequest) return;
     showMessage("#availability-status", `Không tải được lịch bận. ${error.message}`, true);
+    return false;
   }
   renderSchedule();
   renderBookingSuggestions();
+  return true;
 }
 
 function selectRoomForBooking(code) {

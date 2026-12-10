@@ -1,8 +1,7 @@
 "use strict";
 
 let apiToken = "";
-let loadedAssets = false;
-let loadingAssets = false;
+let assetRequest = 0;
 const labClock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit",
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -64,7 +63,7 @@ function replaceApiBookings(rows) {
 
 async function refreshApiBookings() {
   replaceApiBookings(await apiRequest("/api/bookings"));
-  void refreshAvailability();
+  return refreshAvailability();
 }
 
 async function loadApiRooms() {
@@ -75,29 +74,28 @@ async function loadApiRooms() {
 }
 
 async function loadApiAssets() {
-  if (loadedAssets || loadingAssets) return;
-  loadingAssets = true;
+  const request = ++assetRequest;
   showMessage("#asset-status", "Đang tải danh mục tài sản…");
   try {
     const pageLimit = 200;
     const rows = [];
     for (let offset = 0; ; offset += pageLimit) {
       const batch = await apiRequest(`/api/assets?limit=${pageLimit}&offset=${offset}`);
+      if (request !== assetRequest) return;
       rows.push(...batch);
       if (batch.length < pageLimit) break;
     }
     const labels = { available: "Sẵn sàng", maintenance: "Bảo trì", borrowed: "Đang mượn" };
     assets = rows.map((row) => ({
       code: row.asset_id, name: row.category, room: row.room_id,
-      condition: labels[row.status] || row.status,
+      condition: row.is_borrowed ? labels.borrowed : (labels[row.status] || row.status),
     }));
-    loadedAssets = true;
     renderAssets();
     showMessage("#asset-status", "");
+    return true;
   } catch (error) {
-    showMessage("#asset-status", error.message, true);
-  } finally {
-    loadingAssets = false;
+    if (request === assetRequest) showMessage("#asset-status", error.message, true);
+    return false;
   }
 }
 

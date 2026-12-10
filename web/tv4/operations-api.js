@@ -85,8 +85,6 @@ async function loadApiLoans() {
   try {
     const rows = await apiRequest("/api/loans");
     if (request !== loanRequest) return;
-    state.borrowed = rows.filter((item) => !item.returned).map((item) => item.asset_id);
-    renderAssets();
     const list = rows.map((item) => {
       const button = element("button", item.returned ? "Đã trả" : "Trả thiết bị");
       button.type = "button";
@@ -95,7 +93,7 @@ async function loadApiLoans() {
         button.disabled = true;
         try {
           await apiRequest(`/api/loans/${encodeURIComponent(item.loan_id)}/return`, { body: {} });
-          await loadApiLoans();
+          await Promise.all([loadApiLoans(), loadApiAssets()]);
           showMessage("#loan-status", `Đã trả ${item.asset_id}.`);
         } catch (error) {
           showMessage("#loan-status", error.message, true);
@@ -105,8 +103,10 @@ async function loadApiLoans() {
       return tableRow([item.loan_id, item.asset_id, optionalDate(item.borrowed), optionalDate(item.due), button]);
     });
     $("#loan-rows").replaceChildren(...(list.length ? list : [emptyRow("Bạn chưa có phiếu mượn.", 5)]));
+    return true;
   } catch (error) {
     if (request === loanRequest) showMessage("#loan-status", error.message, true);
+    return false;
   }
 }
 
@@ -120,7 +120,7 @@ async function createApiLoan(event) {
   button.disabled = true;
   try {
     await apiRequest("/api/loans", { body: data });
-    await loadApiLoans();
+    await Promise.all([loadApiLoans(), loadApiAssets()]);
     showMessage("#loan-status", `Đã tạo phiếu mượn ${data.asset_id} trên máy chủ.`);
     form.elements.asset_id.value = "";
   } catch (error) {

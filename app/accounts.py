@@ -17,6 +17,36 @@ router = APIRouter(prefix="/api/auth", tags=["Tài khoản"])
 ROLES = ("member", "specialist", "admin")
 
 
+DEFAULT_ADMIN_USERNAME = "LAB-ADMIN"
+DEFAULT_ADMIN_PASSWORD = "123456789az"
+
+
+def ensure_default_admin():
+    """Create the default admin once without resetting existing credentials."""
+    with db.connection(write=True) as conn:
+        existing = conn.execute(
+            "SELECT 1 FROM account_passwords WHERE owner=?",
+            (DEFAULT_ADMIN_USERNAME,),
+        ).fetchone()
+
+        conn.execute(
+            """INSERT INTO users(user_id, role) VALUES(?, 'admin')
+               ON CONFLICT(user_id) DO UPDATE SET role='admin'""",
+            (DEFAULT_ADMIN_USERNAME,),
+        )
+
+        if existing:
+            return False
+
+        salt = secrets.token_bytes(16)
+        hashed = password_hash(DEFAULT_ADMIN_PASSWORD, salt)
+        conn.execute(
+            "INSERT INTO account_passwords(owner, salt, hash) VALUES(?,?,?)",
+            (DEFAULT_ADMIN_USERNAME, salt, hashed),
+        )
+        return True
+
+
 def password_hash(password, salt):
     return hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
 

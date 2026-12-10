@@ -7,7 +7,6 @@ import sqlite3
 import time
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
-from pathlib import Path
 
 from . import config, rag, db as database
 from .audit_ops import append_audit_log_conn
@@ -35,13 +34,8 @@ def utc(value):
 
 @contextmanager
 def connection(*, write=False):
-    uri = Path(config.DB_PATH).resolve().as_uri() + ("?mode=rw" if write else "?mode=ro")
     try:
-        with closing(sqlite3.connect(uri, uri=True)) as db, db:
-            db.row_factory = sqlite3.Row
-            db.execute("PRAGMA foreign_keys=ON")
-            if write:
-                db.execute("BEGIN IMMEDIATE")
+        with database.connection(write=write) as db:
             yield db
     except sqlite3.OperationalError as exc:
         raise StoreError(503, "DB agent chưa sẵn sàng.") from exc
@@ -211,6 +205,7 @@ def read_tool(name, arguments, owner):
 
 def issue(owner, proposal, ttl=300, clock=time.time):
     token = secrets.token_urlsafe(32)
+    key = digest(token)
     with connection(write=True) as db:
         inspect_action(db, proposal.action, proposal.arguments, owner)
         now = clock()
@@ -222,7 +217,7 @@ def issue(owner, proposal, ttl=300, clock=time.time):
         db.execute(
             "INSERT INTO confirmations VALUES(?,?,?,?)",
             (
-                digest(token),
+                key,
                 owner,
                 json.dumps(proposal.as_dict()),
                 now + ttl,
@@ -233,7 +228,7 @@ def issue(owner, proposal, ttl=300, clock=time.time):
             db,
             action="agent.proposed",
             entity_type="agent_proposal",
-            entity_id=digest(token),
+            entity_id=key,
             actor_id=owner,
             details={
                 "agent_action": proposal.action,

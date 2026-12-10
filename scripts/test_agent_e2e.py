@@ -54,6 +54,31 @@ def test_confirm_once_and_recheck_conflict(api):
     after = snapshot()
     assert after[0][:-1] == before[0] and after[1] == before[1]
     assert after[0][-1][1:] == ("LAB01", agent_store.utc(SLOT["start"]), agent_store.utc(SLOT["end"]), "A")
+    with agent_store.connection() as db:
+        confirmed = db.execute(
+            "SELECT actor_id, entity_type, entity_id, details_json FROM audit_log WHERE action=?",
+            ("agent.confirmed",),
+        ).fetchall()
+    assert len(confirmed) == 1
+    assert tuple(confirmed[0])[:3] == ("A", "booking", str(after[0][-1][0]))
+    assert json.loads(confirmed[0]["details_json"])["arguments"] == SLOT
+
+
+@pytest.mark.parametrize(("prompt", "action", "arguments"), [
+    ("TS0004 có ở LAB01 không?", "create_loan", {"asset_id": "TS0004"}),
+    ("Không mượn TS0004.", "create_loan", {"asset_id": "TS0004"}),
+    ("Xem lượt mượn mã 42.", "return_loan", {"loan_id": "42"}),
+    (PROMPT.replace("LAB01", "LAB02"), "create_booking", SLOT),
+])
+def test_model_action_must_match_request(api, prompt, action, arguments):
+    propose, _, chat = api
+    before = snapshot()
+    chat.return_value = model(action, arguments)
+    result = propose(prompt).json()
+    assert result["status"] == "rejected" and "token" not in result
+    assert snapshot() == before
+    with agent_store.connection() as db:
+        assert db.execute("SELECT COUNT(*) FROM confirmations").fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("prompt", [

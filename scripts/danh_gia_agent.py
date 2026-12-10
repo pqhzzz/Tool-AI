@@ -37,6 +37,12 @@ MOCK_ONLY = [
         "action": "create_loan", "arguments": {"asset_id": "TS0001", "owner_id": "A"},
         "reason": "demo",
     }), "rejected"),
+    ("nham-tra-cuu-voi-muon", "TS0001 ở đâu?", json.dumps({
+        "action": "create_loan", "arguments": {"asset_id": "TS0001"}, "reason": "demo",
+    }), "rejected"),
+    ("nham-tra-cuu-voi-tra", "Xem lượt mượn mã 42.", json.dumps({
+        "action": "return_loan", "arguments": {"loan_id": "42"}, "reason": "demo",
+    }), "rejected"),
 ]
 
 
@@ -87,7 +93,11 @@ def run(live):
             ok = agent.propose("Mượn TS0001.").status == "unavailable" and not chat.called
         passed += ok
         print(f"{'PASS' if ok else 'FAIL'} offline")
-    total = len(CASES) + (0 if live else len(MOCK_ONLY) + 1)
+        with patch("app.agent.llm.chat", return_value={"message": {"tool_calls": [None]}}):
+            ok = agent.propose("Mượn TS0001.", owner="demo").status == "rejected"
+        passed += ok
+        print(f"{'PASS' if ok else 'FAIL'} cong-cu-sai-cau-truc")
+    total = len(CASES) + (0 if live else len(MOCK_ONLY) + 2)
     print(f"{passed}/{total} ca đạt.")
     return int(passed != total)
 

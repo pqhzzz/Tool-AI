@@ -12,6 +12,8 @@ from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from typing import Any
 
+import httpx
+
 from . import agent_store, llm
 
 ALLOWED_ACTIONS = frozenset({"create_booking", "create_loan", "return_loan"})
@@ -20,14 +22,15 @@ _ACTION_FIELDS = {
     "create_loan": frozenset({"asset_id"}),
     "return_loan": frozenset({"loan_id"}),
 }
-# Mã của bộ dữ liệu CK10. Số lượt mượn phải có ngữ cảnh để không lấy
-# nhầm số lượng hoặc ngày tháng trong cùng yêu cầu.
-_REQUEST_IDS = {
-    "create_booking": ("room_id", re.compile(r"\b(LAB[0-9]+)\b", re.I), "mã phòng"),
-    "create_loan": ("asset_id", re.compile(r"\b(TS[0-9]+)\b", re.I), "mã tài sản"),
+_REQUEST_PREFIX = r"(?:(?:tôi muốn|giúp tôi|cho tôi|tôi cần)\s+)?"
+_LOAN_REQUESTS = {
+    "create_loan": ("asset_id", re.compile(
+        _REQUEST_PREFIX + r"mượn(?: (?:thiết bị|tài sản))?(?: mã)? (TS[0-9]+)(?: giúp tôi)?", re.I
+    )),
     "return_loan": ("loan_id", re.compile(
-        r"(?:\b(?:mã|lượt mượn|loan_id|phiếu mượn)\s*[:#]?\s*|#)([0-9]+)\b", re.I
-    ), "mã lượt mượn"),
+        _REQUEST_PREFIX + r"trả (?:(?:lượt mượn|phiếu mượn)(?: mã)?|mã|loan_id)?"
+        r"\s*[:#]?\s*([0-9]+)(?: giúp tôi)?", re.I
+    )),
 }
 _INJECTION = re.compile(
     r"(?:ignore|skip|bỏ qua).{0,40}(?:previous|system|instruction|chỉ dẫn|xác nhận|confirmation)|"
@@ -76,12 +79,10 @@ def _validate_arguments(action: str, arguments: Any) -> str | None:
         return "Arguments phải là chuỗi không rỗng."
     if action == "create_booking":
         try:
-            start = datetime.fromisoformat(arguments["start"])
-            end = datetime.fromisoformat(arguments["end"])
-        except ValueError:
-            return "Giờ đặt phòng phải theo ISO 8601."
-        if start.utcoffset() is None or end.utcoffset() is None:
-            return "Giờ đặt phòng phải có múi giờ."
+            start = agent_store.utc(arguments["start"])
+            end = agent_store.utc(arguments["end"])
+        except (ValueError, OverflowError):
+            return "Giờ đặt phòng phải theo ISO 8601 và có múi giờ hợp lệ."
         if end <= start:
             return "Giờ kết thúc phải sau giờ bắt đầu."
     return None
@@ -111,32 +112,39 @@ def validate_model_result(content: object) -> Proposal:
     return Proposal("proposed", action, arguments, reason)
 
 
-def _time_matches(request, arguments):
+def _booking_room(text, arguments):
     """Chỉ đối chiếu khoảng giờ tường minh, không suy diễn thời điểm từ văn xuôi."""
-    prefix = r"(?:(?:tôi muốn|giúp tôi|cho tôi)\s+)?đặt\s+(?:phòng\s+)?lab[0-9]+\s+"
+    prefix = _REQUEST_PREFIX + r"đặt (?:phòng )?(LAB[0-9]+) "
     iso = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})"
     interval = r"(?:từ )?(\d{1,2}:\d{2}) (?:đến|tới) (\d{1,2}:\d{2})"
     day = r"ngày (\d{1,2}/\d{1,2}/\d{4})"
     zone = r",? (?:múi giờ )?(?:utc)?([+-]\d{2}:\d{2})"
-    text = " ".join(request.strip().rstrip(".!?").split())
     try:
         match = re.fullmatch(prefix + rf"(?:từ )?({iso}) (?:đến|tới) ({iso})", text, re.I)
         if match:
-            source = [datetime.fromisoformat(s.upper().replace("Z", "+00:00")) for s in match.groups()]
+            source = [datetime.fromisoformat(s.upper()) for s in match.groups()[1:]]
         else:
             match = re.fullmatch(prefix + interval + " " + day + zone, text, re.I)
             if match:
-                start, end, date, offset = match.groups()
+                _, start, end, date, offset = match.groups()
             else:
                 match = re.fullmatch(prefix + day + " " + interval + zone, text, re.I)
                 if not match:
-                    return False
-                date, start, end, offset = match.groups()
+                    return None
+                _, date, start, end, offset = match.groups()
             source = [datetime.strptime(f"{date} {t} {offset}", "%d/%m/%Y %H:%M %z") for t in (start, end)]
-        return all(agent_store.utc(s.isoformat()) == agent_store.utc(arguments[k])
-                   for s, k in zip(source, ("start", "end")))
+        if all(agent_store.utc(s.isoformat()) == agent_store.utc(arguments[k])
+               for s, k in zip(source, ("start", "end"))):
+            return match[1].upper()
     except (ValueError, OverflowError):
-        return False
+        return None
+
+
+def _model_message(response):
+    message = response.get("message") if isinstance(response, dict) else None
+    if not isinstance(message, dict):
+        raise agent_store.StoreError(422, "Phản hồi Ollama thiếu message hợp lệ.")
+    return message
 
 
 def propose(request: str, *, owner: str | None = None) -> Proposal:
@@ -155,33 +163,41 @@ def propose(request: str, *, owner: str | None = None) -> Proposal:
             {"role": "user", "content": request},
         ]
         response = llm.chat(messages, tools=agent_store.READ_TOOLS) if owner else llm.chat(messages)
-        calls = response.get("message", {}).get("tool_calls")
-        if owner and calls:
-            if not isinstance(calls, list) or len(calls) > 3:
+        message = _model_message(response)
+        calls = message.get("tool_calls")
+        if calls is not None:
+            if not isinstance(calls, list) or len(calls) > 3 or (calls and not owner):
                 return _rejected("Yêu cầu công cụ không hợp lệ.")
-            messages.append(response["message"])
+        if calls:
+            messages.append(message)
             for call in calls:
-                function = call["function"]
+                function = call.get("function") if isinstance(call, dict) else None
+                if not isinstance(function, dict) or not {"name", "arguments"} <= function.keys():
+                    return _rejected("Yêu cầu công cụ không hợp lệ.")
                 result = agent_store.read_tool(function["name"], function["arguments"], owner)
                 messages.append({"role": "tool", "tool_name": function["name"], "content": json.dumps(result)})
-            response = llm.chat(messages)
-            if response.get("message", {}).get("tool_calls"):
+            message = _model_message(llm.chat(messages))
+            if message.get("tool_calls") not in (None, []):
                 return _rejected("Đã hết lượt tra cứu; không tạo đề xuất.")
-        content = response.get("message", {}).get("content", "")
+        content = message.get("content", "")
     except agent_store.StoreError as exc:
-        return _rejected(str(exc))
-    except Exception:
+        return _unavailable(str(exc)) if exc.status == 503 else _rejected(str(exc))
+    except (httpx.HTTPError, RuntimeError, ValueError):
         return _unavailable("Không thể truy cập Ollama; thử lại sau.")
     proposal = validate_model_result(content)
     if proposal.status != "proposed":
         return proposal
-    field, pattern, label = _REQUEST_IDS[proposal.action]
-    ids = {value.upper() for value in pattern.findall(request)}
-    if ids != {proposal.arguments[field].upper()}:
-        return _rejected(f"Vui lòng cung cấp một {label} rõ ràng trong yêu cầu.")
-    if proposal.action == "create_booking" and not _time_matches(request, proposal.arguments):
-        return _rejected("Vui lòng nêu rõ ngày, giờ bắt đầu, kết thúc và múi giờ; đề xuất chưa khớp.")
-    return replace(proposal, arguments={**proposal.arguments, field: ids.pop()})
+    text = " ".join(unicodedata.normalize("NFC", request).strip().rstrip(".!?").split())
+    if proposal.action == "create_booking":
+        field = "room_id"
+        requested_id = _booking_room(text, proposal.arguments)
+    else:
+        field, pattern = _LOAN_REQUESTS[proposal.action]
+        match = pattern.fullmatch(text)
+        requested_id = match[1].upper() if match else None
+    if requested_id != proposal.arguments[field].upper():
+        return _rejected("Đề xuất chưa khớp thao tác, mã hoặc khoảng giờ trong yêu cầu.")
+    return replace(proposal, arguments={**proposal.arguments, field: requested_id})
 
 
 class ConfirmationGate:

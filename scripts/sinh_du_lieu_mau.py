@@ -5,7 +5,7 @@ import random
 from datetime import date, datetime, timedelta
 from pathlib import Path
 SEED = 2026
-DATA = Path(__file__).resolve().parents[1] / 'data'
+OUT = Path(__file__).resolve().parents[1] / 'out'
 
 def save(data_dir, name, rows):
     with (data_dir / name).open('w', encoding='utf-8', newline='') as f:
@@ -13,7 +13,23 @@ def save(data_dir, name, rows):
         writer.writeheader()
         writer.writerows(rows)
 
-def main(data_dir=DATA, seed=SEED):
+def write_runtime_snapshot(data_dir, tables):
+    """Xuất riêng các cột nghiệp vụ được phép nạp vào hệ thống."""
+    fields = {
+        "rooms": "room_id capacity",
+        "assets": "asset_id category room_id status owner_id",
+        "bookings": "booking_id room_id start end user_id",
+        "loans": "loan_id asset_id user_id borrowed due returned",
+        "inventory_scans": "asset_id scanned_room",
+    }
+    data_dir.mkdir(parents=True, exist_ok=True)
+    for table, columns in fields.items():
+        rows = [{key: row[key] for key in columns.split()} for row in tables[table]]
+        save(data_dir, f"{table}.csv", rows)
+
+
+def main(data_dir=None, seed=SEED):
+    data_dir = data_dir if data_dir is not None else OUT / f"seed-{seed}"
     r = random.Random(seed)
     data_dir.mkdir(parents=True, exist_ok=True)
     rooms = [dict(room_id=f'LAB{i:02}', capacity=30+i*5) for i in range(1,9)]
@@ -43,7 +59,7 @@ def main(data_dir=DATA, seed=SEED):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', type=Path, default=DATA)
+    parser.add_argument('--data-dir', type=Path)
     parser.add_argument('--seed', type=int, default=SEED)
     args = parser.parse_args()
     main(args.data_dir, args.seed)

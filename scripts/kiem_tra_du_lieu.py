@@ -1,13 +1,27 @@
 """Kiểm tra dữ liệu mô phỏng trước khi dùng làm bằng chứng đánh giá.
 
-Chỉ đọc CSV, không sửa dữ liệu. Mã thoát khác 0 khi phát hiện lỗi.
+Đối chiếu CSV và SQLite, kiểm tra thao tác AI trên DB tạm và chấm tập độc lập.
 """
 import argparse
 import csv
+import json
 import os
+import sqlite3
+import sys
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app import agent, agent_store, config, db, db_ops
+from scripts import sinh_du_lieu_mau
+
+AS_OF = date(2026, 12, 6)
+
 
 
 DATA_FILES = {
@@ -129,7 +143,7 @@ def check_tables(tables: dict[str, list[dict[str, str]]]) -> list[str]:
             continue
         if borrowed > due or (returned and returned < borrowed):
             errors.append(f"loans:{row_number}: thứ tự borrowed/due/returned không hợp lệ")
-        overdue = returned is None and due < date(2026, 12, 6)
+        overdue = returned is None and due < AS_OF
         if row.get("planted_overdue") != str(int(overdue)):
             errors.append(f"loans:{row_number}: nhãn quá hạn không khớp tại 06/12/2026")
 
@@ -159,18 +173,149 @@ def check_tables(tables: dict[str, list[dict[str, str]]]) -> list[str]:
     return errors
 
 
+QUERIES = {
+    "rooms": "SELECT id, capacity FROM rooms",
+    "assets": "SELECT id, category, room, status, owner_id FROM assets",
+    "bookings": "SELECT id, room, start, end, owner FROM bookings",
+    "loans": "SELECT id, asset, owner, borrowed, due, returned FROM loans",
+    "inventory_scans": "SELECT asset_id, scanned_room, session_id FROM inventory_scans",
+}
+
+
+def utc(value):
+    return datetime.fromisoformat(value).astimezone(timezone.utc).isoformat(timespec="microseconds")
+
+
+def snapshot():
+    with db.connection() as conn:
+        if conn.execute("PRAGMA foreign_key_check").fetchone():
+            raise ValueError("SQLite có khóa ngoại không hợp lệ.")
+        schema = " ".join(row[0] for row in conn.execute("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL"))
+        if any(label in schema.casefold() for label in ("inventory_truth", "planted_error", "planted_overdue")):
+            raise ValueError("SQLite chứa cột hoặc bảng dành cho đánh giá.")
+        return {name: set(map(tuple, conn.execute(query))) for name, query in QUERIES.items()}
+
+
+def compare_snapshot(tables):
+    expected = {
+        "rooms": {(r["room_id"], int(r["capacity"])) for r in tables["rooms"]},
+        "assets": {(r["asset_id"], r["category"], r["room_id"], r["status"], r["owner_id"])
+                   for r in tables["assets"]},
+        "bookings": {(int(r["booking_id"]), r["room_id"], utc(r["start"]), utc(r["end"]), r["user_id"])
+                     for r in tables["bookings"]},
+        "loans": {(int(r["loan_id"]), r["asset_id"], r["user_id"], r["borrowed"], r["due"], r["returned"] or None)
+                  for r in tables["loans"]},
+        "inventory_scans": {(r["asset_id"], r["scanned_room"], f'seed-{r["scanned_room"]}')
+                            for r in tables["inventory_scans"]},
+    }
+    actual = snapshot()
+    for name, rows in expected.items():
+        if actual[name] != rows:
+            raise ValueError(f"{name}: SQLite thiếu {len(rows - actual[name])}, thừa hoặc lệch {len(actual[name] - rows)} dòng.")
+    return expected
+
+
+def confirm_action(expected, prompt, action, arguments):
+    owner = "DATA-QA"
+    message = {"message": {"content": json.dumps({"action": action, "arguments": arguments, "reason": "QA"})}}
+    with patch("app.llm.co_ollama", return_value=True), patch("app.llm.chat", return_value=message):
+        proposal = agent.propose(prompt, owner=owner)
+    token = agent.ConfirmationGate().issue(owner, proposal)
+    if snapshot() != expected:
+        raise ValueError(f"{action}: dữ liệu nghiệp vụ đổi trước xác nhận.")
+    result = agent_store.confirm(owner, token)
+    try:
+        agent_store.confirm(owner, token)
+    except agent_store.StoreError as exc:
+        if exc.status != 409:
+            raise
+    else:
+        raise ValueError(f"{action}: xác nhận lại cùng token đã thành công.")
+    return result["id"]
+
+
+def check_agent_writes(expected):
+    agent_store.provision("DATA-QA")
+    start, end = "2040-01-01T08:00:00+07:00", "2040-01-01T10:00:00+07:00"
+    booking = confirm_action(expected, "Đặt LAB01 từ 08:00 đến 10:00 ngày 01/01/2040, múi giờ +07:00.",
+                             "create_booking", {"room_id": "LAB01", "start": start, "end": end})
+    expected["bookings"].add((booking, "LAB01", utc(start), utc(end), "DATA-QA"))
+    asset = db_ops.list_assets(status="available", borrowable=True, limit=1)[0]["asset_id"]
+    borrowed = datetime(2040, 1, 1, 9, tzinfo=agent_store.agent_tools.VIETNAM)
+    with patch("app.agent_store.datetime", wraps=datetime) as clock:
+        clock.now.return_value = borrowed
+        loan = confirm_action(expected, f"Cho tôi mượn thiết bị {asset}.", "create_loan", {"asset_id": asset})
+    due = borrowed.date() + timedelta(days=7)
+    active = (loan, asset, "DATA-QA", borrowed.date().isoformat(), due.isoformat(), None)
+    expected["loans"].add(active)
+    confirm_action(expected, f"Tôi muốn trả lượt mượn mã {loan}.", "return_loan", {"loan_id": str(loan)})
+    expected["loans"].remove(active)
+    actual = snapshot()
+    returned, = actual["loans"] - expected["loans"]
+    if returned[:-1] != active[:-1] or not returned[-1] or datetime.fromisoformat(returned[-1]).utcoffset() is None:
+        raise ValueError("Trả thiết bị: dòng được cập nhật hoặc dấu thời gian sai.")
+    expected["loans"].add(returned)
+    if actual != expected:
+        raise ValueError("Đặt, mượn hoặc trả làm đổi bản ghi ngoài dự kiến.")
+
+
+def evaluate(tables):
+    summary = db_ops.get_inventory_summary("seed-LAB01")
+    predicted = {(code, "missing") for code in summary["missing_asset_ids"]}
+    predicted.update((row["asset_id"], "wrong_room") for row in summary["wrong_room"])
+    predicted.update((code, "wrong_room") for code in summary["extra_asset_ids"])
+    truth = {(r["asset_id"], r["discrepancy"]) for r in tables["inventory_truth"]}
+    overdue = {r["loan_id"] for r in db_ops.list_loans(active_only=True, due_before=AS_OF.isoformat())}
+    overdue_truth = {int(r["loan_id"]) for r in tables["loans"] if r["planted_overdue"] == "1"}
+    for label, actual, expected in (("kiểm kê", predicted, truth), ("quá hạn", overdue, overdue_truth)):
+        print(f"Tập độc lập, {label}: đúng {len(actual & expected)}/{len(expected)}, "
+              f"dương tính giả {len(actual - expected)}.")
+        if actual != expected:
+            raise ValueError(f"Kết quả {label} khác tập nhãn độc lập.")
+
+
+def validate(data_dir):
+    tables, errors = load_data(data_dir)
+    errors = errors or check_tables(tables)
+    if errors:
+        raise ValueError("\n".join(errors))
+    return tables
+
+
+def run(data_dir, evaluation_seed):
+    baseline = validate(data_dir)
+    with TemporaryDirectory(prefix="ck10-data-") as tmp:
+        root = Path(tmp)
+        sinh_du_lieu_mau.main(root / "held-out", evaluation_seed)
+        held_out = validate(root / "held-out")
+        if held_out["assets"] == baseline["assets"]:
+            raise ValueError("Tập độc lập trùng danh mục baseline. Chọn seed đánh giá khác.")
+        for name, tables in (("baseline", baseline), ("held-out", held_out)):
+            runtime = root / f"{name}-runtime"
+            sinh_du_lieu_mau.write_runtime_snapshot(runtime, tables)
+            with patch.object(config, "DATA", runtime), patch.object(config, "DB_PATH", str(root / f"{name}.db")):
+                agent_store.initialize()
+                expected = compare_snapshot(tables)
+                print(f"{name}: {sum(map(len, tables.values()))} dòng CSV, "
+                      f"{sum(map(len, expected.values()))} dòng nghiệp vụ khớp SQLite.")
+                if name == "baseline":
+                    check_agent_writes(expected)
+                    print("Đặt, mượn, trả: 3/3 thao tác giữ đúng dữ liệu và chặn xác nhận lặp.")
+                else:
+                    evaluate(tables)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", default=os.getenv("DATA_DIR", Path(__file__).resolve().parents[1] / "data"), type=Path)
+    parser.add_argument("--evaluation-seed", type=int, default=2027)
     args = parser.parse_args()
-    tables, errors = load_data(args.data_dir)
-    if not errors:
-        errors.extend(check_tables(tables))
-    if errors:
-        print("FAIL")
-        print("\n".join(f"- {error}" for error in errors))
+    try:
+        run(args.data_dir, args.evaluation_seed)
+    except (OSError, ValueError, sqlite3.Error, agent_store.StoreError, db_ops.DataError) as exc:
+        print(f"FAIL: {exc}")
         return 1
-    print(f"OK: {sum(len(rows) for rows in tables.values())} bản ghi, 6 bảng, không phát hiện lỗi")
+    print("OK")
     return 0
 
 

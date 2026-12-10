@@ -17,13 +17,15 @@ from pydantic import BaseModel, StringConstraints
 from . import agent, agent_store, agent_turns, config, llm, rag, dat_phong, tai_san, kiem_ke, tu_dong
 from .db_ops import DataError
 from .audit_ops import append_audit_log, list_audit_log
-from .auth import current_staff
+from .auth import current_owner, current_staff
+from . import accounts
 app = FastAPI(title="CK10 - Lab Asset Management", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS,  # không dùng "*"
                    allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "Authorization"])
 
 
 app.include_router(dat_phong.router)
+app.include_router(accounts.router)
 app.include_router(tai_san.router)
 app.include_router(kiem_ke.router)
 app.include_router(tu_dong.router)
@@ -50,12 +52,6 @@ class LookupRequest(BaseModel):
 
 class ConfirmRequest(BaseModel, extra="forbid"):
     token: Annotated[str, StringConstraints(min_length=1, max_length=128)]
-
-
-def current_owner(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]):
-    if credentials is None:
-        raise HTTPException(401, "Cần bearer token.", headers={"WWW-Authenticate": "Bearer"})
-    return agent_store.authenticate(credentials.credentials)
 
 
 @app.exception_handler(agent_store.StoreError)

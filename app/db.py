@@ -266,6 +266,11 @@ def migrate(conn):
     for statement in statements:
         conn.execute(statement)
 
+    conn.execute("""CREATE TABLE IF NOT EXISTS account_passwords (
+        owner TEXT PRIMARY KEY REFERENCES users(user_id), salt BLOB NOT NULL, hash BLOB NOT NULL)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS login_sessions (
+        hash TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users(user_id), expires REAL NOT NULL)""")
+
     indexes_and_triggers = [
         """
         CREATE UNIQUE INDEX IF NOT EXISTS assets_qr_code_uq

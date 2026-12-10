@@ -48,7 +48,7 @@ async function handleApiAssistant(text) {
   button.textContent = "Đang gửi…";
   try {
     if (lookup) {
-      const response = await apiRequest("/api/rag/ask", { body: { question: text }, auth: false });
+      const response = await apiRequest("/api/rag/ask", { body: { question: text }, auth: Boolean(apiToken) });
       const message = appendMessage("Trợ lý", response.answer);
       for (const source of response.sources ?? []) {
         const details = element("details", undefined, "chat-source");

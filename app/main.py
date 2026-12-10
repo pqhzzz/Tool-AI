@@ -2,6 +2,7 @@
 
 Chạy: uvicorn app.main:app --reload    → http://localhost:8000/docs
 """
+import sqlite3
 import uuid
 from pathlib import Path
 from typing import Annotated
@@ -129,12 +130,15 @@ def get_audit(
 
 
 @app.post("/api/rag/ask")
-def lookup(body: LookupRequest):
-    """Tra cứu hoặc đếm phòng/tài sản; trả tối đa 5 nguồn minh họa."""
+def lookup(body: LookupRequest, credentials: Annotated[
+    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+]):
+    """Tra cứu dữ liệu hiện hành, dùng danh tính đã xác thực cho lượt mượn."""
     try:
-        return rag.answer(body.question)
-    except (OSError, UnicodeError, KeyError) as exc:
-        raise HTTPException(503, "Không đọc được danh mục mô phỏng.") from exc
+        owner = agent_store.authenticate(credentials.credentials) if credentials else None
+        return rag.answer(body.question, owner=owner)
+    except sqlite3.OperationalError as exc:
+        raise HTTPException(503, "Cơ sở dữ liệu chưa sẵn sàng.") from exc
 
 
 app.mount("/labdesk", StaticFiles(directory=Path(__file__).resolve().parents[1] / "web", html=True), name="labdesk")

@@ -39,7 +39,7 @@ máy chủ được chạy lệnh cấp token; đây không phải hệ thống 
 |---|---|---|
 | `/api/agent/propose` | `{"request":"Cho tôi mượn TS0004"}` | Đề xuất hợp lệ trả phiếu `token` có hạn 5 phút; chưa ghi booking/loan. Offline trả `unavailable`. |
 | `/api/agent/confirm` | `{"token":"<token của đề xuất>"}` | Sau khi người dùng kiểm tra nội dung và đồng ý: cùng bearer token của người sở hữu, dùng phiếu một lần. |
-| `/api/rag/ask` | `{"question":"TS0001 ở phòng nào?"}` | Sự kiện trích từ CSV kèm nguồn, ví dụ `assets.csv#TS0001`. |
+| `/api/rag/ask` | `{"question":"TS0001 ở phòng nào?"}` | Tra cứu danh mục và phòng trống trong SQLite, ví dụ nguồn `assets#TS0001`. Câu hỏi về lượt mượn cần Bearer token. |
 
 RAG lọc theo mã, loại thiết bị và trạng thái, không cần vector DB. Ví dụ hỏi
 “Có bao nhiêu laptop đang bảo trì tại LAB01?”: API đếm toàn bộ bản ghi khớp,

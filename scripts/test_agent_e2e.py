@@ -212,12 +212,14 @@ def test_catalog_search_does_not_authorize_an_inferred_asset(api):
     result = propose("Mượn một laptop tại LAB01").json()
     records = json.loads(chat.call_args.args[0][-1]["content"])
     assert 0 < len(records) <= 5
-    assert all(row["source"].startswith("assets.csv#") and "LAB01" in row["text"] for row in records)
+    assert all(row["source"].startswith("assets#") and "LAB01" in row["text"] for row in records)
     assert result["status"] == "rejected" and "token" not in result
     assert snapshot() == before
 
 
-def test_room_capacity_search_and_count(monkeypatch):
+def test_room_capacity_search_and_count(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "rag.db"))
+    agent_store.initialize()
     monkeypatch.setattr("app.llm.co_ollama", lambda: False)
     with TestClient(app) as client:
         def ask(question):
@@ -226,7 +228,7 @@ def test_room_capacity_search_and_count(monkeypatch):
             return response.json()
 
         hits = ask("Tìm phòng cho 65 người")["sources"]
-        assert [row["source"] for row in hits] == ["rooms.csv#LAB07", "rooms.csv#LAB08"]
+        assert [row["source"] for row in hits] == ["rooms#LAB07", "rooms#LAB08"]
         assert agent_store.read_tool("search_catalog", {"question": "Phòng cho 65 người"}, "A") == hits
         assert ask("Đếm phòng tối thiểu 40 chỗ")["total"] == 7
         assert ask("Đếm phòng tối đa 40 chỗ")["total"] == 2

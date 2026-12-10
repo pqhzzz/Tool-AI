@@ -2,11 +2,13 @@
 import httpx
 from fastapi.testclient import TestClient
 
-from app import config, llm
+from app import agent_store, config, llm
 from app.main import app
 
 
-def test_backend_recovers_after_ollama_restart(monkeypatch, caplog):
+def test_backend_recovers_after_ollama_restart(tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "rag.db"))
+    agent_store.initialize()
     clock, online, loaded, chat_status = 100, True, False, "ok"
 
     def ollama(request):
@@ -22,7 +24,7 @@ def test_backend_recovers_after_ollama_restart(monkeypatch, caplog):
             return httpx.Response(200, text="<html>")
         if chat_status == "shape":
             return httpx.Response(200, json={"message": []})
-        return httpx.Response(200, json={"message": {"content": '{"sources":["rooms.csv#LAB01"]}'}})
+        return httpx.Response(200, json={"message": {"content": '{"sources":["rooms#LAB01"]}'}})
 
     with httpx.Client(transport=httpx.MockTransport(ollama)) as model, TestClient(app) as api:
         monkeypatch.setattr(llm, "_readiness", None)

@@ -40,19 +40,23 @@ function describeApiProposal(proposal) {
 }
 
 async function handleApiAssistant(text) {
-  const button = $("#assistant-form").querySelector('button[type="submit"]');
+  const form = $("#assistant-form");
+  const button = form.querySelector('button[type="submit"]');
+  const progress = $("#assistant-progress");
   if (button.disabled) return;
   const lookup = $("#assistant-intent").value === "lookup";
   appendMessage("Bạn", text, true);
+  form.setAttribute("aria-busy", "true");
   button.disabled = true;
-  button.textContent = "Đang gửi…";
+  progress.textContent = lookup ? "Đang tra cứu dữ liệu…" : "Trợ lý đang phân tích yêu cầu…";
   try {
     if (lookup) {
       const response = await apiRequest("/api/rag/ask", { body: { question: text }, auth: Boolean(apiToken) });
       const message = appendMessage("Trợ lý", response.answer);
+      const label = response.mode === "count" ? "Nguồn minh họa" : "Nguồn";
       for (const source of response.sources ?? []) {
         const details = element("details", undefined, "chat-source");
-        details.append(element("summary", source.source), element("p", source.text));
+        details.append(element("summary", `${label}: ${source.source}`), element("p", source.text));
         message.append(details);
       }
       return;
@@ -62,21 +66,40 @@ async function handleApiAssistant(text) {
     });
     const details = proposal.status === "proposed" && proposal.token && describeApiProposal(proposal);
     if (!details) {
-      appendMessage("Trợ lý", proposal.reason || "Máy chủ chưa tạo được đề xuất.");
+      const unavailable = proposal.status === "unavailable";
+      const reason = proposal.reason || "Máy chủ chưa tạo được đề xuất.";
+      appendMessage("Trợ lý", unavailable
+        ? `${reason} Bạn vẫn có thể dùng chế độ tra cứu dữ liệu.` : reason,
+      false, unavailable || proposal.status === "rejected");
+      if (unavailable) $("#assistant-message").value ||= text;
       return;
     }
     const [title, description] = details;
     showActionCard(title, description, async () => {
-      const result = await apiRequest("/api/agent/confirm", { body: { token: proposal.token } });
-      const update = result.action === "create_booking" ? refreshApiBookings : loadApiLoans;
-      await update().catch(() => {});
-      return { ok: true, message: `Đã xác nhận trên máy chủ. Mã kết quả #${result.id}.` };
+      let result;
+      try {
+        result = await apiRequest("/api/agent/confirm", { body: { token: proposal.token } });
+      } catch (error) {
+        if (error.status === 409) {
+          return { ok: false, message: `Không thể ${title.toLowerCase()}. ${error.message}` };
+        }
+        throw error;
+      }
+      const updates = result.action === "create_booking"
+        ? [refreshApiBookings()] : [loadApiLoans(), loadApiAssets()];
+      const refreshed = (await Promise.allSettled(updates))
+        .every((update) => update.status === "fulfilled" && update.value === true);
+      const updated = result.action === "create_booking" ? "Lịch đã được cập nhật." :
+        "Danh mục và phiếu mượn đã được cập nhật.";
+      return { ok: true, message: `${title} thành công. ` +
+        (refreshed ? updated : "Chưa tải lại được trạng thái. Mở lịch hoặc danh mục để tải lại.") };
     });
   } catch (error) {
-    appendMessage("Trợ lý", error.message);
+    appendMessage("Trợ lý", error.message, false, true);
     $("#assistant-message").value ||= text;
   } finally {
+    progress.textContent = "";
+    form.removeAttribute("aria-busy");
     button.disabled = false;
-    button.textContent = "Gửi";
   }
 }

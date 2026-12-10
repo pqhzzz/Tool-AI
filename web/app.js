@@ -114,7 +114,7 @@ $("#assistant-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const input = $("#assistant-message");
   const text = input.value.trim();
-  if (!text) return;
+  if (!text || event.currentTarget.getAttribute("aria-busy") === "true") return;
   input.value = "";
   if (liveMode) void handleApiAssistant(text);
   else handleAssistantMessage(text);

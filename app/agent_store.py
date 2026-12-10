@@ -8,7 +8,7 @@ import time
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 
-from . import config, rag, db as database
+from . import agent_tools, config, rag, db as database, db_ops
 from .audit_ops import append_audit_log_conn
 
 class StoreError(Exception):
@@ -178,10 +178,17 @@ READ_TOOLS = [
             "required": ["question"], "additionalProperties": False,
         },
     },
-}]
+}] + agent_tools.SCHEMAS
 
 
 def read_tool(name, arguments, owner):
+    if isinstance(name, str) and name in agent_tools.TOOLS:
+        try:
+            return agent_tools.read(name, arguments, owner)
+        except sqlite3.OperationalError as exc:
+            raise StoreError(503, "DB agent chưa sẵn sàng.") from exc
+        except db_ops.DataError as exc:
+            raise StoreError(exc.status, str(exc)) from exc
     if name == "search_catalog":
         if not isinstance(arguments, dict) or set(arguments) != {"question"}:
             raise StoreError(422, "Cần một câu hỏi tra cứu.")

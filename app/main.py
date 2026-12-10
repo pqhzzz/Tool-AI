@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, StringConstraints
 
-from . import agent, agent_store, config, llm, rag, dat_phong, tai_san, kiem_ke, tu_dong
+from . import agent, agent_store, agent_turns, config, llm, rag, dat_phong, tai_san, kiem_ke, tu_dong
 from .db_ops import DataError
 from .audit_ops import append_audit_log, list_audit_log
 from .auth import current_staff
@@ -31,11 +31,16 @@ app.include_router(tu_dong.router)
 @app.get("/api/suc-khoe")
 def suc_khoe():
     """Kiểm tra máy chủ sống và chế độ mô hình (ollama/offline)."""
-    return {"ok": True, "llm": "ollama" if llm.co_ollama() else "offline"}
+    try:
+        ready = llm.co_ollama()
+    except llm.OllamaError:
+        ready = False
+    return {"ok": True, "llm": "ollama" if ready else "offline"}
 
 
 class AgentRequest(BaseModel):
     request: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    session_id: uuid.UUID | None = None
 
 
 class LookupRequest(BaseModel):
@@ -65,7 +70,8 @@ async def data_error(request, exc):
 @app.post("/api/agent/propose")
 def propose(body: AgentRequest, owner: Annotated[str, Depends(current_owner)]):
     """Lưu phiếu chờ xác nhận, không ghi booking hoặc loan."""
-    proposal = agent.propose(body.request, owner=owner)
+    session = str(body.session_id) if body.session_id else None
+    proposal = agent_turns.handle(body.request, owner, session) or agent.propose(body.request, owner=owner)
     result = proposal.as_dict()
 
     if proposal.status == "proposed":

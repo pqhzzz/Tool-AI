@@ -44,7 +44,7 @@ def list_rooms():
 
 
 def list_assets(*, room_id=None, status=None, category=None,
-                limit=100, offset=0):
+                limit=100, offset=0, borrowable=False):
     if not isinstance(limit, int) or not 1 <= limit <= 200:
         raise DataError(422, "limit phải từ 1 đến 200.")
     if not isinstance(offset, int) or offset < 0:
@@ -62,6 +62,10 @@ def list_assets(*, room_id=None, status=None, category=None,
             conditions.append(f"{column}=?")
             params.append(value)
 
+    if borrowable:
+        conditions.append(
+            "NOT EXISTS (SELECT 1 FROM loans WHERE asset=assets.id AND returned IS NULL)"
+        )
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     sql = """
         SELECT id AS asset_id, category, room AS room_id,
@@ -124,9 +128,13 @@ def list_busy_slots(from_date, to_date, *, room_id=None):
     start = datetime.combine(first, time.min, vietnam)
     end = datetime.combine(last + timedelta(days=1), time.min, vietnam)
     bounds = tuple(stamp.astimezone(timezone.utc).isoformat(timespec="microseconds")
-                   for stamp in (end, start))
+                   for stamp in (start, end))
+    return list_busy_intervals(*bounds, room_id=room_id)
+
+
+def list_busy_intervals(start, end, *, room_id=None):
     sql = "SELECT room AS room_id, start, end FROM bookings WHERE start < ? AND end > ?"
-    params = list(bounds)
+    params = [end, start]
     if room_id is not None:
         sql += " AND room = ?"
         params.append(room_id)
@@ -168,7 +176,7 @@ def create_booking(room_id, start, end, owner):
     return {"booking_id": booking_id}
 
 
-def list_loans(*, owner=None, active_only=False):
+def list_loans(*, owner=None, active_only=False, due_before=None, limit=None):
     conditions = []
     params = []
 
@@ -177,6 +185,9 @@ def list_loans(*, owner=None, active_only=False):
         params.append(owner)
     if active_only:
         conditions.append("returned IS NULL")
+    if due_before is not None:
+        conditions.append("due < ?")
+        params.append(due_before)
 
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     sql = """
@@ -184,6 +195,9 @@ def list_loans(*, owner=None, active_only=False):
                borrowed, due, returned
         FROM loans
     """ + where + " ORDER BY id DESC"
+    if limit is not None:
+        sql += " LIMIT ?"
+        params.append(limit)
 
     with db.connection() as conn:
         rows = conn.execute(sql, params).fetchall()

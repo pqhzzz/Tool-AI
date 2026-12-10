@@ -179,3 +179,12 @@ def test_room_capacity_search_and_count(monkeypatch):
         assert ask("Phòng LAB01 cho 40 người")["mode"] == "no_match"
         assert ask("Phòng đúng 41 chỗ")["sources"] == []
         assert ask("Phòng cho 40 người còn trống ngày mai")["mode"] == "unsupported"
+
+
+def test_business_tool_respects_authenticated_owner(api):
+    with agent_store.connection(write=True) as db:
+        db.execute("INSERT INTO loans(asset,owner,due) VALUES(?,?,?)", ("TS0004", "A", "2000-01-01"))
+    assert agent_store.read_tool("get_my_overdue_loans", {}, "A")[-1]["asset_id"] == "TS0004"
+    assert agent_store.read_tool("get_my_overdue_loans", {}, "B") == []
+    with pytest.raises(agent_store.StoreError, match="Tham số"):
+        agent_store.read_tool("get_my_loans", {"owner": "A"}, "B")

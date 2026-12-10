@@ -10,6 +10,7 @@ ASSET_1 = "F1_TEST_ASSET_01"
 ASSET_2 = "F1_TEST_ASSET_02"
 ASSET_3 = "F1_TEST_ASSET_03"
 ASSET_4 = "F1_TEST_ASSET_04"
+ASSET_5 = "F1_TEST_ASSET_05"
 
 
 @pytest.fixture
@@ -33,6 +34,7 @@ def inventory_env(tmp_path, monkeypatch):
                 (ASSET_2, ROOM_A),
                 (ASSET_3, ROOM_A),
                 (ASSET_4, ROOM_A),
+                (ASSET_5, ROOM_B),
             ],
         )
 
@@ -162,3 +164,52 @@ def test_inventory_session_is_private_to_creator(inventory_env):
 
     assert other_read.status_code == 403
     assert other_scan.status_code == 403
+
+
+def test_inventory_summary_classifies_extra_assets_without_overlap(inventory_env):
+    headers = inventory_env["headers"]
+
+    with TestClient(app) as client:
+        created = create_session(client, headers)
+        assert created.status_code == 201
+        session_id = created.json()["session_id"]
+
+        correct_scan = scan_asset(
+            client, headers, session_id, ASSET_1, ROOM_A
+        )
+        wrong_scan = scan_asset(
+            client, headers, session_id, ASSET_2, ROOM_B
+        )
+        extra_scan = scan_asset(
+            client, headers, session_id, ASSET_5, ROOM_A
+        )
+        summary = client.get(
+            f"/api/inventory/{session_id}",
+            headers=headers,
+        )
+
+    assert correct_scan.status_code == 201
+    assert wrong_scan.status_code == 201
+    assert extra_scan.status_code == 201
+    assert summary.status_code == 200
+
+    result = summary.json()
+    assert result["scanned_count"] == 3
+    assert set(result["missing_asset_ids"]) == {ASSET_3, ASSET_4}
+    assert set(result["extra_asset_ids"]) == {ASSET_5}
+    assert result["wrong_room"] == [
+        {
+            "asset_id": ASSET_2,
+            "expected_room": ROOM_A,
+            "scanned_room": ROOM_B,
+        }
+    ]
+
+    groups = [
+        set(result["missing_asset_ids"]),
+        set(result["extra_asset_ids"]),
+        {item["asset_id"] for item in result["wrong_room"]},
+    ]
+    for index, first in enumerate(groups):
+        for second in groups[index + 1:]:
+            assert first.isdisjoint(second)

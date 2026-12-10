@@ -45,11 +45,18 @@
     </header>
     <div class="content">
       <section id="api-access" class="panel padded api-access" aria-label="Kết nối với backend" hidden>
+        <form id="account-login">
+          <label>Tài khoản <input name="username" required maxlength="128" autocomplete="username"></label>
+          <label>Mật khẩu <input name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+          <button class="primary" type="submit">Đăng nhập</button>
+        </form>
+        <details id="token-access"><summary>Dùng token đã cấp</summary>
         <form id="api-login">
           <label>Bearer token <input id="api-token" type="password" required autocomplete="off" placeholder="Dán token của tài khoản demo"></label>
           <button class="primary" type="submit">Kết nối</button>
         </form>
-        <button id="api-logout" type="button" hidden>Ngắt kết nối</button>
+        </details>
+        <button id="api-logout" type="button" hidden>Đăng xuất</button>
         <p id="api-status" class="message" role="status"></p>
       </section>
       <section id="dat-phong" aria-labelledby="booking-title">
@@ -163,7 +170,7 @@
           <p id="assistant-progress" class="muted" role="status"></p>
           <form id="assistant-form">
             <label id="assistant-mode" hidden>Chế độ
-              <select id="assistant-intent"><option value="lookup">Tra cứu phòng và tài sản</option><option value="action">Đặt phòng, mượn hoặc trả thiết bị</option></select>
+              <select id="assistant-intent"><option value="auto">Tự nhận biết yêu cầu</option><option value="lookup">Chỉ tra cứu</option><option value="action">Đặt phòng, mượn hoặc trả thiết bị</option></select>
             </label>
             <label for="assistant-message">Tin nhắn</label>
             <div class="chat-input">

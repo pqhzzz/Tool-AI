@@ -1,6 +1,14 @@
 "use strict";
 
 function openPage() {
+  if (liveMode) {
+    const signedOut = !apiToken;
+    document.querySelector(".sidebar nav").hidden = role.parentElement.hidden = signedOut;
+    if (signedOut) {
+      document.querySelectorAll(".content > section:not(#api-access)").forEach(section => { section.hidden = true; });
+      return;
+    }
+  }
   const requested = location.hash.slice(1);
   const links = [...document.querySelectorAll("nav [data-page]")];
   const staff = role.value !== "nguoi-dung";
@@ -9,10 +17,11 @@ function openPage() {
   }
   const page = links.some((link) => link.dataset.page === requested && !link.hidden) ? requested : "dat-phong";
   if (page !== currentPage && currentPage === "tai-san") stopCamera();
-  if (!staff) stopCamera();
+  const canInventory = liveMode ? Boolean(apiToken) : staff;
+  if (!canInventory) stopCamera();
   currentPage = page;
-  $("#inventory").hidden = !staff;
-  $("#inventory-history").hidden = !staff;
+  $("#inventory").hidden = !canInventory;
+  $("#inventory-history").hidden = !canInventory;
   for (const link of links) {
     const active = link.dataset.page === page;
     document.getElementById(link.dataset.page).hidden = !active;
@@ -24,7 +33,7 @@ function openPage() {
     if (apiToken) {
       void loadApiAssets();
       void loadApiLoans();
-      if (staff) void loadApiInventoryHistory();
+      if (canInventory) void loadApiInventoryHistory();
     }
   }
   if (liveMode && page === "dat-phong" && apiToken) updateSchedule();
@@ -43,7 +52,12 @@ function fillRoomSelectors() {
 
 fillRoomSelectors();
 if (!liveMode && demoNetworkFailure) $("#mode-text").textContent = "Dữ liệu mô phỏng · thử lỗi mạng";
-const firstScheduleDate = liveMode ? labStamp().date : demoDate;
+const firstScheduleDate = labStamp().date;
+bookingForm.elements.date.min = firstScheduleDate;
+if (!liveMode) {
+  const tomorrow = formatDate(labStamp(Date.now() + 86400000).date);
+  $("#assistant-examples [data-question]").dataset.question = `Đặt LAB01 ngày ${tomorrow} từ 10:00 đến 11:00`;
+}
 scheduleDate.value = bookingForm.elements.date.value = firstScheduleDate;
 reportDate.value = demoDate;
 scheduleDate.addEventListener("change", () => {
@@ -105,7 +119,7 @@ $("#queue-filter").addEventListener("change", liveMode ? loadApiQueue : renderEx
 $("#assistant-examples").addEventListener("click", (event) => {
   const example = event.target.closest("[data-question]");
   if (example) {
-    if (liveMode) $("#assistant-intent").value = example.dataset.intent;
+    if (liveMode) $("#assistant-intent").value = "auto";
     $("#assistant-message").value = example.dataset.question;
     $("#assistant-message").focus();
   }

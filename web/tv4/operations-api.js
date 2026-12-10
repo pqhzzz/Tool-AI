@@ -70,7 +70,8 @@ async function runApiReminders() {
     const result = await apiRequest("/api/reminders/run", { body: { as_of: labStamp().date } });
     const refreshed = await loadApiQueue();
     showMessage("#queue-status",
-      `Máy chủ tạo ${result.reminders_created} nhắc chờ gửi và ${result.exceptions_created} ngoại lệ.` +
+      (result.overdue_loans === 0 ? "Không có phiếu chưa trả nào quá hạn." :
+        `Có ${result.overdue_loans} phiếu quá hạn. Tạo mới ${result.reminders_created} nhắc chờ gửi và ${result.exceptions_created} ngoại lệ; không tạo lại mục đã có.`) +
       (refreshed ? "" : " Chưa tải lại được hàng đợi."));
   } catch (error) {
     showMessage("#queue-status", error.message, true);

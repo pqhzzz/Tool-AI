@@ -194,6 +194,14 @@ def migrate(conn):
     _ensure_column(conn, "loans", "due", "TEXT")
 
     statements = [
+        """CREATE TABLE IF NOT EXISTS loan_requests (
+            request_id INTEGER PRIMARY KEY, asset_id TEXT NOT NULL REFERENCES assets(id),
+            owner TEXT NOT NULL REFERENCES users(user_id), borrowed TEXT NOT NULL, due TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+            reviewed_by TEXT REFERENCES users(user_id), loan_id INTEGER UNIQUE REFERENCES loans(id)
+        )""",
+        """CREATE UNIQUE INDEX IF NOT EXISTS pending_request_per_owner
+           ON loan_requests(owner,asset_id) WHERE status='pending'""",
         """
         CREATE TABLE IF NOT EXISTS users (
             user_id TEXT PRIMARY KEY,
@@ -265,6 +273,10 @@ def migrate(conn):
 
     for statement in statements:
         conn.execute(statement)
+
+    # Preserve accounts and their history when upgrading older installations.
+    conn.execute("UPDATE users SET role='specialist' WHERE role='admin' AND user_id<>?", ("LAB-ADMIN",))
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_single_admin ON users(role) WHERE role='admin'")
 
     conn.execute("""CREATE TABLE IF NOT EXISTS account_passwords (
         owner TEXT PRIMARY KEY REFERENCES users(user_id), salt BLOB NOT NULL, hash BLOB NOT NULL)""")

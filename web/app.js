@@ -17,6 +17,7 @@ function openPage() {
   const staff = role.value !== "nguoi-dung";
   for (const link of links) {
     link.hidden = !staff && ["ngoai-le", "bao-cao"].includes(link.dataset.page);
+    if (link.dataset.page === "quan-tri") link.hidden = !liveMode || role.value !== "van-phong";
   }
   const page = links.some((link) => link.dataset.page === requested && !link.hidden) ? requested : "phong-lab";
   if (page !== currentPage && currentPage === "tai-san") stopCamera();
@@ -40,6 +41,7 @@ function openPage() {
     }
   }
   if (page === "phong-lab") void loadWorkspace();
+  if (page === "quan-tri") void showRequests(true);
   if (liveMode && page === "dat-phong" && apiToken) {
     if (rooms.length) updateSchedule();
     else void loadApiRooms().then(updateSchedule).catch(error => showMessage("#booking-status", error.message, true));

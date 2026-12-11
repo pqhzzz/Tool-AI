@@ -114,7 +114,7 @@ async function connectApi(event) {
     ]);
     apiToken = token;
     $("#workspace-user").textContent = profile.username;
-    $("#workspace-role").textContent = { admin: "Quản trị viên", specialist: "Chuyên viên tài sản", member: "Thành viên" }[profile.role];
+    $("#workspace-role").textContent = { admin: "Quản trị viên", specialist: "Quản lý", member: "Thành viên" }[profile.role];
     $("#workspace-profile").hidden = false;
     form.reset();
     $("#account-login").hidden = $("#token-access").hidden = true;

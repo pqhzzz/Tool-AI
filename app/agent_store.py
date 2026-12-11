@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import agent_tools, config, rag, db as database, db_ops
 from .audit_ops import append_audit_log_conn
+from . import loan_requests
 
 class StoreError(Exception):
     def __init__(self, status, message):
@@ -265,9 +266,9 @@ def confirm(owner, token, *, execute=True, clock=time.time):
         elif action == "create_loan":
             borrowed = datetime.now(agent_tools.VIETNAM).date()
             due = borrowed + timedelta(days=AGENT_LOAN_DAYS)
-            result = db_ops.create_loan(args["asset_id"], owner, borrowed.isoformat(),
+            result = loan_requests.submit(args["asset_id"], owner, borrowed.isoformat(),
                                         due.isoformat(), connection=db)
-            entity_type, entity_id = "loan", result["loan_id"]
+            entity_type, entity_id = "loan_request", result["request_id"]
         elif action == "return_loan":
             result = db_ops.return_loan(args["loan_id"], owner, connection=db)
             entity_type, entity_id = "loan", int(result["loan_id"])
@@ -286,7 +287,7 @@ def confirm(owner, token, *, execute=True, clock=time.time):
             },
         )
 
-        return {"action": action, "id": entity_id}
+        return {"action": action, "id": entity_id, **(result if action == "create_loan" else {})}
 if __name__ == "__main__":
     import argparse
 

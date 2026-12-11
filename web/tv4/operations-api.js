@@ -83,6 +83,7 @@ async function runApiReminders() {
 async function loadApiLoans() {
   if (!apiToken) return;
   const request = ++loanRequest;
+  void showRequests(false);
   try {
     const rows = await apiRequest("/api/loans");
     if (request !== loanRequest) return;
@@ -122,7 +123,7 @@ async function createApiLoan(event) {
   try {
     await apiRequest("/api/loans", { body: data });
     await Promise.all([loadApiLoans(), loadApiAssets()]);
-    showMessage("#loan-status", `Đã tạo phiếu mượn ${data.asset_id} trên máy chủ.`);
+    showMessage("#loan-status", `Yêu cầu mượn ${data.asset_id} đang chờ quản trị viên duyệt.`);
     form.elements.asset_id.value = "";
   } catch (error) {
     showMessage("#loan-status", error.message, true);

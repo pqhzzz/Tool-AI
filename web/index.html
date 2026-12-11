@@ -5,22 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Labspace · Quản lý phòng thí nghiệm</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="vendor/jsqr-1.4.0.js" defer></script>
-  <script src="tv4/api.js" defer></script>
-  <script src="tv4/core.js" defer></script>
-  <script src="tv4/schedule.js" defer></script>
-  <script src="tv4/booking.js" defer></script>
-  <script src="tv4/inventory.js" defer></script>
-  <script src="tv4/qr.js" defer></script>
-  <script src="tv4/reports.js" defer></script>
-  <script src="tv4/assistant.js" defer></script>
-  <script src="tv4/inventory-api.js" defer></script>
-  <script src="tv4/assistant-api.js" defer></script>
-  <script src="tv4/operations-api.js" defer></script>
-  <link rel="stylesheet" href="labspace.css">
-  <script src="tv4/labspace.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261211">
+  <script src="vendor/jsqr-1.4.0.js?v=20261211" defer></script>
+  <script src="tv4/api.js?v=roles2" defer></script>
+  <script src="tv4/core.js?v=20261211" defer></script>
+  <script src="tv4/schedule.js?v=20261211" defer></script>
+  <script src="tv4/booking.js?v=20261211" defer></script>
+  <script src="tv4/inventory.js?v=20261211" defer></script>
+  <script src="tv4/qr.js?v=20261211" defer></script>
+  <script src="tv4/reports.js?v=20261211" defer></script>
+  <script src="tv4/assistant.js?v=20261211" defer></script>
+  <script src="tv4/inventory-api.js?v=20261211" defer></script>
+  <script src="tv4/assistant-api.js?v=loans2" defer></script>
+  <script src="tv4/operations-api.js?v=loans2" defer></script>
+  <script src="tv4/loan-review.js?v=1" defer></script>
+  <link rel="stylesheet" href="labspace.css?v=20261211">
+  <script src="tv4/labspace.js?v=20261211" defer></script>
+  <script src="app.js?v=loans2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Đến nội dung</a>
@@ -32,6 +33,7 @@
       <a href="#dat-phong" data-page="dat-phong"><img class="" src="labspace-assets/1-imgBiuTngCal.svg" alt="">Lịch sử dụng</a>
       <a href="#tai-san" data-page="tai-san"><img class="" src="labspace-assets/1-imgBiuTngMonitor.svg" alt="">Tài sản &amp; kiểm kê</a>
       <a href="#tro-ly" data-page="tro-ly">Trợ lý phòng lab</a>
+      <a href="#quan-tri" data-page="quan-tri" hidden>Quản trị</a>
       <a href="#ngoai-le" data-page="ngoai-le">Nhắc trả &amp; ngoại lệ</a>
       <a href="#bao-cao" data-page="bao-cao"><img class="" src="labspace-assets/1-imgBiuTngGrid.svg" alt="">Báo cáo sử dụng</a>
     </nav>
@@ -47,7 +49,7 @@
       <div id="workspace-profile" hidden><img class="" src="labspace-assets/1-imgBiuTngUsers.svg" alt=""><div><strong id="workspace-user"></strong><small id="workspace-role"></small></div></div>
       <label class="role"><span id="role-label">Vai trò xem thử</span>
         <select id="role">
-          <option value="chuyen-vien">Chuyên viên tài sản</option>
+          <option value="chuyen-vien">Quản lý</option>
           <option value="nguoi-dung">Giảng viên / sinh viên</option>
           <option value="van-phong">Chánh Văn phòng</option>
         </select>
@@ -210,10 +212,28 @@
             <label>Mã tài sản <input name="asset_id" placeholder="TS0004" required maxlength="32"></label>
             <label>Ngày mượn <input name="borrowed" type="date" required></label>
             <label>Hạn trả <input name="due" type="date" required></label>
-            <button type="submit">Tạo phiếu mượn</button>
+            <button type="submit">Gửi yêu cầu mượn</button>
           </form>
           <p id="loan-status" class="message" role="status"></p>
+          <h3>Yêu cầu đã gửi</h3>
+          <ul id="my-requests"></ul>
+          <h3>Phiếu mượn đã cấp</h3>
           <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Tài sản</th><th scope="col">Ngày mượn</th><th scope="col">Hạn trả</th><th scope="col">Thao tác</th></tr></thead><tbody id="loan-rows"></tbody></table></div>
+        </section>
+      </section>
+      <section id="quan-tri" hidden>
+        <h1>Quản trị</h1>
+        <section class="panel padded"><h2>Yêu cầu mượn chờ duyệt</h2>
+          <button type="button" id="refresh-requests">Tải lại danh sách</button>
+          <ul id="review-requests"></ul><p id="review-status" role="status"></p>
+        </section>
+        <section class="panel padded"><h2>Tạo tài khoản</h2>
+          <form id="new-account" class="filters">
+            <label>Tên tài khoản<input name="username" required maxlength="128" autocomplete="off"></label>
+            <label>Mật khẩu<input name="password" type="password" minlength="10" maxlength="256" required autocomplete="new-password"></label>
+            <label>Vai trò<select name="role"><option value="member">Thành viên</option><option value="specialist">Quản lý</option></select></label>
+            <button type="submit">Tạo tài khoản</button>
+          </form><p id="account-status" role="status"></p>
         </section>
       </section>
       <section id="tro-ly" aria-labelledby="assistant-title" hidden>

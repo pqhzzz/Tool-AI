@@ -4,14 +4,15 @@ import hashlib
 import secrets
 import time
 from getpass import getpass
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, SecretStr
 
 from . import agent_store, db
-from .auth import _bearer, current_owner
+from .auth import _bearer, current_admin, current_owner
+from .audit_ops import append_audit_log_conn
 
 router = APIRouter(prefix="/api/auth", tags=["Tài khoản"])
 ROLES = ("member", "specialist", "admin")
@@ -52,6 +53,8 @@ def password_hash(password, salt):
 
 
 def set_account(owner, password, role):
+    if (role == "admin") != (owner == DEFAULT_ADMIN_USERNAME):
+        raise ValueError("Vai trò quản trị viên chỉ dành cho LAB-ADMIN.")
     if not owner.strip() or owner != owner.strip() or len(owner) > 128 or role not in ROLES:
         raise ValueError("Tên tài khoản hoặc vai trò không hợp lệ.")
     if not 10 <= len(password) <= 256:
@@ -90,6 +93,30 @@ def login(body: Login, response: Response):
             raise HTTPException(401, "Thông tin tài khoản đã thay đổi.")
     response.headers["Cache-Control"] = "no-store"
     return {"token": token}
+
+
+class NewAccount(BaseModel, extra="forbid"):
+    username: str = Field(min_length=1, max_length=128)
+    password: SecretStr = Field(min_length=10, max_length=256)
+    role: Literal["member", "specialist"] = "member"
+
+
+@router.post("/accounts", status_code=201)
+def create_account(body: NewAccount, admin: Annotated[str, Depends(current_admin)]):
+    name = body.username.strip()
+    if not name or name != body.username:
+        raise HTTPException(422, "Tên tài khoản không hợp lệ.")
+    if name.casefold() == DEFAULT_ADMIN_USERNAME.casefold():
+        raise HTTPException(409, "Tên này dành riêng cho quản trị viên.")
+    salt = secrets.token_bytes(16)
+    hashed = password_hash(body.password.get_secret_value(), salt)
+    with db.connection(write=True) as conn:
+        if conn.execute("SELECT 1 FROM users WHERE user_id=?", (name,)).fetchone():
+            raise HTTPException(409, "Tên tài khoản đã tồn tại.")
+        conn.execute("INSERT INTO users(user_id,role) VALUES(?,?)", (name, body.role))
+        conn.execute("INSERT INTO account_passwords(owner,salt,hash) VALUES(?,?,?)", (name, salt, hashed))
+        append_audit_log_conn(conn, "account.created", "user", name, actor_id=admin, details={"role": body.role})
+    return {"username": name, "role": body.role}
 
 
 @router.get("/me")

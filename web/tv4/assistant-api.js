@@ -95,6 +95,9 @@ async function handleApiAssistant(text) {
         }
         throw error;
       }
+      if (result.status === "pending") {
+        return { ok: true, message: `Đã gửi yêu cầu #${result.request_id}. Đang chờ quản trị viên duyệt.` };
+      }
       const updates = result.action === "create_booking"
         ? [refreshApiBookings()] : [loadApiLoans(), loadApiAssets()];
       const refreshed = (await Promise.allSettled(updates))

@@ -20,12 +20,13 @@ def client(tmp_path, monkeypatch):
 @pytest.mark.parametrize("role,expected", [("member", 403), ("specialist", 200), ("admin", 200)])
 def test_password_session_and_permissions(client, role, expected):
     password = secrets.token_urlsafe()
-    accounts.set_account("qa", password, role)
-    body = {"username": "qa", "password": password}
+    username = accounts.DEFAULT_ADMIN_USERNAME if role == "admin" else "qa"
+    accounts.set_account(username, password, role)
+    body = {"username": username, "password": password}
     assert client.post("/api/auth/login", json={**body, "password": "wrong"}).status_code == 401
     token = client.post("/api/auth/login", json=body).json()["token"]
     headers = {"Authorization": f"Bearer {token}"}
-    assert client.get("/api/auth/me", headers=headers).json() == {"username": "qa", "role": role}
+    assert client.get("/api/auth/me", headers=headers).json() == {"username": username, "role": role}
     result = client.post("/api/reminders/run", headers=headers, json={"as_of":"2026-12-10"})
     assert result.status_code == expected
     assert client.post("/api/auth/logout", headers=headers).is_success

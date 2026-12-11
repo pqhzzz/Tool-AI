@@ -1,14 +1,14 @@
 """Asset catalog and QR code API routes."""
 from io import BytesIO
-from typing import Annotated
+from typing import Annotated, Literal
 
 import qrcode
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
-from . import db_ops
-from .auth import current_owner
+from . import db, db_ops, loan_requests
+from .auth import current_admin, current_owner
 
 router = APIRouter(tags=["Quản lý tài sản"])
 
@@ -77,8 +77,8 @@ def post_loan(
     body: LoanCreate,
     owner: Annotated[str, Depends(current_owner)],
 ):
-    """Create a loan for the authenticated user."""
-    return db_ops.create_loan(
+    """Submit a request; no active loan is created yet."""
+    return loan_requests.submit(
         asset_id=body.asset_id,
         owner=owner,
         borrowed=body.borrowed,
@@ -93,3 +93,21 @@ def post_return_loan(
 ):
     """Return a loan owned by the authenticated user."""
     return db_ops.return_loan(loan_id, owner)
+
+
+@router.get("/api/loan-requests/mine")
+def my_requests(owner: Annotated[str, Depends(current_owner)]):
+    with db.connection() as conn:
+        return [dict(row) for row in conn.execute(
+            "SELECT * FROM loan_requests WHERE owner=? ORDER BY request_id DESC", (owner,))]
+
+
+@router.get("/api/loan-requests/pending")
+def pending_requests(admin: Annotated[str, Depends(current_admin)]):
+    with db.connection() as conn:
+        return [dict(row) for row in conn.execute("SELECT * FROM loan_requests WHERE status='pending' ORDER BY request_id")]
+
+
+@router.post("/api/loan-requests/{request_id}/{decision}")
+def review_request(request_id: int, decision: Literal["approved", "rejected"], admin: Annotated[str, Depends(current_admin)]):
+    return loan_requests.review(request_id, admin, decision)

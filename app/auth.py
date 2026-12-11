@@ -42,3 +42,10 @@ def current_staff(
         )
 
     return owner
+
+
+def current_admin(owner: Annotated[str, Depends(current_owner)]):
+    with db.connection() as conn:
+        if not conn.execute("SELECT 1 FROM users WHERE user_id=? AND role='admin'", (owner,)).fetchone():
+            raise HTTPException(403, "Chỉ quản trị viên được thực hiện thao tác này.")
+    return owner

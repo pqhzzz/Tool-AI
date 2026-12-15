@@ -5,7 +5,7 @@ import secrets
 import pytest
 from fastapi.testclient import TestClient
 
-from app import accounts, agent, agent_store, config, db_ops
+from app import accounts, agent, agent_store, config, db, db_ops
 from app.main import app
 
 
@@ -34,8 +34,10 @@ def test_password_session_and_permissions(client, role, expected):
 
 def test_past_booking_and_recheck_at_confirmation(client, monkeypatch):
     headers = {"Authorization": "Bearer " + agent_store.provision("qa")}
+    with db.connection(write=True) as conn:
+        conn.execute("INSERT INTO rooms(id, capacity) VALUES (?, ?)", ("QA-BOOKING", 10))
     now = datetime.now(timezone.utc)
-    args = {"room_id": "LAB01", "start": (now-timedelta(hours=1)).isoformat(),
+    args = {"room_id": "QA-BOOKING", "start": (now-timedelta(hours=1)).isoformat(),
             "end": (now+timedelta(hours=1)).isoformat()}
     assert client.post("/api/bookings", headers=headers, json=args).status_code == 422
     args.update(start=(now+timedelta(days=2)).isoformat(), end=(now+timedelta(days=3)).isoformat())

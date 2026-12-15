@@ -109,11 +109,11 @@ function reconcile() {
   const found = expected.filter((code) => scanned.has(code));
   const missing = expected.filter((code) => !scanned.has(code));
   const outside = checked.filter((code) => !expected.includes(code));
-  const misplaced = outside.filter((code) => assets.some((asset) => asset.code === code));
-  const unexpected = outside.filter((code) => !misplaced.includes(code));
-  pendingInventory = { room, found: found.length, missing: missing.length, misplaced: misplaced.length, unexpected: unexpected.length };
+  const extra = outside.filter((code) => assets.some((asset) => asset.code === code));
+  const unexpected = outside.filter((code) => !extra.includes(code));
+  pendingInventory = { room, found: found.length, missing: missing.length, misplaced: 0, extra: extra.length, unexpected: unexpected.length };
   $("#save-inventory").disabled = false;
-  renderInventoryResults([["Đúng vị trí", found], ["Thiếu", missing], ["Sai vị trí", misplaced], ["Ngoài danh mục", unexpected]]);
+  renderInventoryResults([["Đúng vị trí", found], ["Thiếu", missing], ["Sai vị trí", []], ["Tài sản dư", extra], ["Ngoài danh mục", unexpected]]);
 }
 
 function renderInventoryResults(results) {
@@ -130,9 +130,9 @@ function renderInventoryHistory() {
   });
   const entries = liveMode ? state.inventory : [...state.inventory].reverse();
   const rows = entries.map((item) => tableRow([
-    formatter.format(new Date(item.date)), item.room, item.found, item.missing, item.misplaced, item.unexpected,
+    formatter.format(new Date(item.date)), item.room, item.found, item.missing, item.misplaced, item.extra ?? "—", item.unexpected,
   ]));
-  $("#inventory-history-rows").replaceChildren(...(rows.length ? rows : [emptyRow("Chưa lưu lượt kiểm kê nào.", 6)]));
+  $("#inventory-history-rows").replaceChildren(...(rows.length ? rows : [emptyRow("Chưa lưu lượt kiểm kê nào.", 7)]));
 }
 
 function saveInventory() {

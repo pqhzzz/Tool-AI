@@ -80,6 +80,17 @@ async function runApiReminders() {
   }
 }
 
+function showReturnReceipt(item) {
+  const returned = item.returned.includes("T") ? labStamp(item.returned) : null;
+  $("#receipt-loan").textContent = `#${item.loan_id}`;
+  $("#receipt-asset").textContent = item.asset_id;
+  $("#receipt-borrowed").textContent = optionalDate(item.borrowed);
+  $("#receipt-due").textContent = optionalDate(item.due);
+  $("#receipt-returned").textContent = returned ?
+    `${formatDate(returned.date)} · ${returned.time} (giờ Việt Nam)` : optionalDate(item.returned);
+  $("#return-receipt").showModal();
+}
+
 async function loadApiLoans() {
   if (!apiToken) return;
   const request = ++loanRequest;
@@ -87,19 +98,28 @@ async function loadApiLoans() {
     const rows = await apiRequest("/api/loans");
     if (request !== loanRequest) return;
     const list = rows.map((item) => {
-      const button = element("button", item.returned ? "Đã trả" : "Trả thiết bị");
+      const button = element("button", item.returned ? "Xem phiếu trả" : "Trả thiết bị");
       button.type = "button";
-      button.disabled = Boolean(item.returned);
       button.addEventListener("click", async () => {
+        if (item.returned) {
+          showReturnReceipt(item);
+          return;
+        }
         button.disabled = true;
+        let result;
         try {
-          await apiRequest(`/api/loans/${encodeURIComponent(item.loan_id)}/return`, { body: {} });
-          await Promise.all([loadApiLoans(), loadApiAssets()]);
-          showMessage("#loan-status", `Đã trả ${item.asset_id}.`);
+          result = await apiRequest(`/api/loans/${encodeURIComponent(item.loan_id)}/return`, { body: {} });
         } catch (error) {
           showMessage("#loan-status", error.message, true);
           button.disabled = false;
+          return;
         }
+        item.returned = result.returned;
+        button.textContent = "Xem phiếu trả";
+        button.disabled = false;
+        showMessage("#loan-status", `Đã trả ${item.asset_id}.`);
+        showReturnReceipt(item);
+        void loadApiAssets();
       });
       return tableRow([item.loan_id, item.asset_id, optionalDate(item.borrowed), optionalDate(item.due), button]);
     });
@@ -132,6 +152,7 @@ async function createApiLoan(event) {
 }
 
 function setupApiOperations() {
+  $("#print-receipt").addEventListener("click", () => window.print());
   $("#my-loans").hidden = false;
   $("#pending-reminder-panel").hidden = false;
   $("#audit-panel").hidden = false;

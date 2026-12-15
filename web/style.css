@@ -129,8 +129,8 @@ video { display: block; width: min(100%, 380px); margin: 10px 0; background: var
 .chart meter::-moz-meter-bar { background: var(--accent); }
 .loan-chart { grid-template-columns: minmax(90px, 170px) minmax(0, 1fr) 25px; }
 .chart .axis { grid-column: 2; display: flex; justify-content: space-between; color: var(--muted); font-size: .83rem; }
-#qr-dialog { width: min(510px, calc(100% - 28px)); max-width: none; padding: 0; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); box-shadow: 0 18px 60px #30232833; }
-#qr-dialog::backdrop { background: #2b202659; }
+#qr-dialog, #return-receipt { width: min(510px, calc(100% - 28px)); max-width: none; padding: 0; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); box-shadow: 0 18px 60px #30232833; }
+#qr-dialog::backdrop, #return-receipt::backdrop { background: #2b202659; }
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
 .dialog-heading h2:focus { outline: none; }
 .dialog-close { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; font-size: 1.45rem; line-height: 1; color: var(--muted); }
@@ -166,6 +166,10 @@ video { display: block; width: min(100%, 380px); margin: 10px 0; background: var
   .dialog-heading, .dialog-footer { padding-inline: 16px; }
 }
 @media print {
+  body:has(#return-receipt[open]) > :not(#return-receipt), #return-receipt .dialog-close, #return-receipt .dialog-footer { display: none !important; }
+  body:has(#return-receipt[open]) { display: block; background: white; }
+  #return-receipt[open] { position: static; display: block; width: 100%; max-height: none; margin: 0; border: 0; box-shadow: none; color: black; }
+  #return-receipt::backdrop { display: none; }
   body:has(#qr-dialog[open]) > :not(#qr-dialog), #qr-dialog .dialog-heading, .dialog-footer, .qr-condition { display: none !important; }
   body:has(#qr-dialog[open]) { display: block; min-height: 0; background: white; }
   #qr-dialog[open] { position: static; display: block; width: 80mm; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; color: black; }

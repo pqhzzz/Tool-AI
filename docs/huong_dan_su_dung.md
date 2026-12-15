@@ -50,6 +50,8 @@ Phần này dùng tài khoản `specialist` hoặc `admin`. Chọn **Tạo nhắ
 
 ## Báo cáo sử dụng
 
-Biểu đồ phòng, thiết bị và gợi ý điều chuyển đang dùng số liệu mẫu vì chưa có API thống kê toàn hệ thống. Mở **Báo cáo sử dụng** để xem định nghĩa chỉ số và cỡ mẫu.
+Đăng nhập bằng tài khoản chuyên viên hoặc quản trị viên, mở **Báo cáo sử dụng** và chọn ngày. Biểu đồ phòng tính số phút đã đặt từ 08:00 đến 18:00 theo giờ Việt Nam. Biểu đồ thiết bị hiển thị tối đa 10 thiết bị có nhiều lượt mượn nhất trong 30 ngày kết thúc vào ngày đã chọn.
 
-![Báo cáo sử dụng với số liệu mẫu](anh-giao-dien/bao-cao.png)
+Bảng điều chuyển so sánh số lượt mượn bình quân của thiết bị cùng loại giữa phòng hiện tại và phòng đề xuất. Mỗi dòng là một phương án để chuyên viên xem xét. Hệ thống không tự chuyển thiết bị.
+
+![Báo cáo sử dụng từ SQLite](anh-giao-dien/bao-cao.png)

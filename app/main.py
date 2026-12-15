@@ -18,7 +18,7 @@ from . import agent, agent_store, agent_turns, config, llm, rag, dat_phong, tai_
 from .db_ops import DataError
 from .audit_ops import append_audit_log, list_audit_log
 from .auth import current_owner, current_staff
-from . import accounts
+from . import accounts, phan_tich
 app = FastAPI(title="CK10 - Lab Asset Management", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS,  # không dùng "*"
                    allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "Authorization"])
@@ -26,6 +26,7 @@ app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS,  # khô
 
 app.include_router(dat_phong.router)
 app.include_router(accounts.router)
+app.include_router(phan_tich.router)
 app.include_router(tai_san.router)
 app.include_router(kiem_ke.router)
 app.include_router(tu_dong.router)

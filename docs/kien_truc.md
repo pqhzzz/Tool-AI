@@ -45,7 +45,7 @@ flowchart TD
     GATE --> DB
 
     DB --> AUDITLOG[Audit Log - Append Only]
-    DB -. dữ liệu cho báo cáo .-> REPORT[Dashboard F5 - Chưa có Reports API]
+    DB --> REPORT[GET /api/reports/usage - Báo cáo F5]
 ```
 
 ## 2. Các thành phần chính
@@ -251,6 +251,6 @@ Các API đặt phòng, tài sản, kiểm kê và nhắc trả được xử l�
 - Chưa có bảng lịch sử bảo trì thiết bị.
 - Chưa có SSO thực tế; xác thực hiện tại dùng mật khẩu để cấp session Bearer hoặc Bearer token được provision trên máy chủ.
 - Chưa có bộ lập lịch nhắc trả tích hợp trong ứng dụng.
-- Dashboard F5 cần tích hợp API thống kê do TV3 cung cấp.
+- Dashboard F5 dùng `GET /api/reports/usage?day=YYYY-MM-DD` cho specialist và admin. API chỉ đọc số liệu tổng hợp từ SQLite.
 
 Các hạn chế này phải được xử lý theo đúng phân công và hợp đồng chỉ số của nhóm.

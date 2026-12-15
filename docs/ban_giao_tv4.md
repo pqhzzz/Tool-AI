@@ -11,7 +11,7 @@ Chạy thử trên Chrome với FastAPI và SQLite thử nghiệm từ bộ CSV 
 | Mượn và trả | Tạo phiếu có ngày mượn và hạn trả, xem phiếu của mình, trả thiết bị. |
 | Trợ lý | RAG trả nội dung và nguồn CSV. Khi chạy offline, agent báo chưa khả dụng. Đã thử đặt phòng và mượn với Ollama Qwen2.5 thật. Mỗi thao tác chỉ ghi sau khi xác nhận. Ca Hủy được thử riêng với đề xuất cố định trên máy chủ kiểm thử. |
 | Nhắc trả và ngoại lệ | Chuyên viên tạo nhắc quá hạn, chạy lại không tạo trùng, xem và xử lý ngoại lệ. Tài khoản thường nhận HTTP 403. |
-| Báo cáo | Biểu đồ và cỡ mẫu vẫn lấy từ dữ liệu minh họa. Giao diện có ghi chú chờ API tổng hợp. |
+| Báo cáo | Bản F5 ngày 15/12 dùng SQLite qua `GET /api/reports/usage`. Chọn 30/11/2026 để đối chiếu 8 phòng và 300 phiếu trong tháng 11. |
 
 Xem [hướng dẫn sử dụng](huong_dan_su_dung.md) để mở giao diện, cấp token demo và thao tác theo các vai trò.
 
@@ -21,7 +21,7 @@ Xem [hướng dẫn sử dụng](huong_dan_su_dung.md) để mở giao diện, c
 - API không lưu mã tài sản ngoài danh mục vào phiên. Giao diện báo riêng các mã này khi đối chiếu.
 - Danh sách nhắc trả mới là hàng đợi. Phải có xác nhận gửi từ dịch vụ ngoài trước khi đánh dấu đã gửi.
 - Agent chưa lưu hạn trả khi tạo phiếu mượn. Thử trả qua Ollama nhận lỗi đề xuất sai schema. Luồng tạo phiếu có hạn và trả qua biểu mẫu trực tiếp đã chạy được.
-- Cần API báo cáo toàn hệ thống cho F5, token chuyên viên của môi trường nhóm và kiểm tra luồng camera LabDesk trên điện thoại thật.
+- Cần kiểm tra luồng camera LabDesk trên điện thoại thật.
 
 ## Bằng chứng bản mô phỏng trước khi nối API
 

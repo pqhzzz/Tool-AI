@@ -152,7 +152,7 @@ function setupApiMode() {
   $("#history-scope").hidden = false;
   showMessage("#inventory-history-status", "Đăng nhập để xem lịch sử kiểm kê.");
   inventoryForm.elements.code.placeholder = "Ví dụ: TS0001";
-  $("#report-intro").textContent = "Số liệu minh họa. API báo cáo toàn hệ thống đang chờ tích hợp.";
+  $("#report-intro").textContent = "Lịch phòng theo ngày và lượt mượn trong 30 ngày tính đến ngày chọn.";
   $("#api-login").addEventListener("submit", connectApi);
   $("#account-login").addEventListener("submit", connectApi);
   $("#api-logout").addEventListener("click", async () => {

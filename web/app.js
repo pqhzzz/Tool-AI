@@ -40,6 +40,7 @@ function openPage() {
     }
   }
   if (page === "phong-lab") void loadWorkspace();
+  if (liveMode && page === "bao-cao") renderReport();
   if (liveMode && page === "dat-phong" && apiToken) {
     if (rooms.length) updateSchedule();
     else void loadApiRooms().then(updateSchedule).catch(error => showMessage("#booking-status", error.message, true));
@@ -66,7 +67,7 @@ if (!liveMode) {
   $("#assistant-examples [data-question]").dataset.question = `Đặt LAB01 ngày ${tomorrow} từ 10:00 đến 11:00`;
 }
 scheduleDate.value = bookingForm.elements.date.value = firstScheduleDate;
-reportDate.value = demoDate;
+reportDate.value = liveMode ? firstScheduleDate : demoDate;
 scheduleDate.addEventListener("change", () => {
   if (!scheduleDate.value) scheduleDate.value = firstScheduleDate;
   if (!bookingFields.disabled) bookingForm.elements.date.value = scheduleDate.value;
@@ -86,7 +87,7 @@ for (const [selector, direction] of [["#schedule-prev", -1], ["#schedule-next", 
 bookingForm.elements.room.addEventListener("change", renderBookingSuggestions);
 bookingForm.elements.date.addEventListener("change", updateSchedule);
 reportDate.addEventListener("change", () => {
-  if (!reportDate.value) reportDate.value = demoDate;
+  if (!reportDate.value) reportDate.value = liveMode ? firstScheduleDate : demoDate;
   renderReport();
 });
 bookingForm.addEventListener("submit", submitBooking);

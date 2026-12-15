@@ -201,7 +201,7 @@
         <section id="inventory-history" class="panel" aria-labelledby="inventory-history-title">
           <div class="panel-heading"><h2 id="inventory-history-title">Lịch sử kiểm kê</h2><p id="history-scope" class="muted" hidden>Hiển thị các phiên đã hoàn tất của tài khoản. Mã ngoài danh mục chỉ có trong kết quả đối chiếu.</p></div>
           <p id="inventory-history-status" class="message table-note" role="status"></p>
-          <div class="table-scroll"><table><thead><tr><th scope="col">Thời điểm</th><th scope="col">Phòng</th><th scope="col">Đúng vị trí</th><th scope="col">Thiếu</th><th scope="col">Sai vị trí</th><th scope="col">Ngoài danh mục</th></tr></thead><tbody id="inventory-history-rows"></tbody></table></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">Thời điểm</th><th scope="col">Phòng</th><th scope="col">Đúng vị trí</th><th scope="col">Thiếu</th><th scope="col">Sai vị trí</th><th scope="col">Tài sản dư</th><th scope="col">Ngoài danh mục</th></tr></thead><tbody id="inventory-history-rows"></tbody></table></div>
           <div class="padded" id="inventory-history-actions" hidden><button id="inventory-history-more" type="button">Tải thêm</button></div>
         </section>
         <section id="my-loans" class="panel padded" aria-labelledby="loans-title" hidden>
@@ -294,6 +294,23 @@
       </div>
     </div>
     <div class="dialog-footer"><button id="print-qr" class="primary" type="button">In tem QR</button></div>
+  </dialog>
+  <dialog id="return-receipt" aria-labelledby="return-receipt-title">
+    <form method="dialog" class="dialog-heading">
+      <h2 id="return-receipt-title">Phiếu trả thiết bị</h2>
+      <button class="dialog-close" type="submit" aria-label="Đóng phiếu trả"><span aria-hidden="true">×</span></button>
+    </form>
+    <div class="padded">
+      <p>Đã ghi nhận trả thiết bị.</p>
+      <dl class="qr-metadata">
+        <div><dt>Phiếu mượn</dt><dd id="receipt-loan"></dd></div>
+        <div><dt>Mã tài sản</dt><dd id="receipt-asset"></dd></div>
+        <div><dt>Ngày mượn</dt><dd id="receipt-borrowed"></dd></div>
+        <div><dt>Hạn trả</dt><dd id="receipt-due"></dd></div>
+        <div><dt>Thời điểm trả</dt><dd id="receipt-returned"></dd></div>
+      </dl>
+    </div>
+    <div class="dialog-footer"><button id="print-receipt" class="primary" type="button">In phiếu trả</button></div>
   </dialog>
 </body>
 </html>

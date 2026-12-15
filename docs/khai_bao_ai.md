@@ -11,3 +11,4 @@ Bổ sung khai báo theo từng PR, nêu phần AI viết và phần người vi
 | Thời gian | Công cụ | Phần hỗ trợ giữ lại | Kiểm chứng |
 |---|---|---|---|
 | 06–09/12/2026 | Codex | Hỗ trợ dựng UI theo yêu cầu của TV4, nối các API vào LabDesk và cập nhật hướng dẫn sử dụng. | Codex chạy thử trên Chrome với SQLite riêng. Nguyễn Như Nguyên trực tiếp quét được tem mẫu TS001 bằng trình quét QR của điện thoại. |
+| 15/12/2026 | Codex | Đồng bộ tài sản dư giữa kiểm kê và lịch sử, hoàn thiện giao diện xem và in phiếu trả trên Labspace. | Codex thực hiện kiểm thử kỹ thuật. |

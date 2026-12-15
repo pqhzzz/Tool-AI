@@ -430,8 +430,9 @@ def list_completed_inventory(owner, *, limit=50, offset=0):
             LIMIT ? OFFSET ?
         )
         SELECT r.session_id, r.room_id, r.completed_at,
-               COUNT(CASE WHEN a.room = s.scanned_room THEN 1 END) AS found,
-               COUNT(CASE WHEN a.room <> s.scanned_room THEN 1 END) AS misplaced,
+               COUNT(CASE WHEN a.room = r.room_id AND s.scanned_room = r.room_id THEN 1 END) AS found,
+               COUNT(CASE WHEN a.room = r.room_id AND s.scanned_room <> r.room_id THEN 1 END) AS misplaced,
+               COUNT(CASE WHEN a.room <> r.room_id AND s.scanned_room = r.room_id THEN 1 END) AS extra,
                (SELECT COUNT(*) FROM assets expected
                 WHERE expected.room = r.room_id AND NOT EXISTS (
                     SELECT 1 FROM inventory_scans seen

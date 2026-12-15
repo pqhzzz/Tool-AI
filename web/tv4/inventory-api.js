@@ -16,7 +16,7 @@ async function loadApiInventoryHistory(reset = true) {
     if (request !== historyRequest) return;
     const entries = rows.map((row) => ({
       date: row.completed_at, room: row.room_id, found: row.found,
-      missing: row.missing, misplaced: row.misplaced, unexpected: "—",
+      missing: row.missing, misplaced: row.misplaced, extra: row.extra, unexpected: "—",
     }));
     state.inventory = reset ? entries : [...state.inventory, ...entries];
     $("#inventory-history-actions").hidden = rows.length < limit;
@@ -41,11 +41,14 @@ function inventoryControls() {
 
 function inventorySummary(summary) {
   const misplaced = summary.wrong_room.map((row) => row.asset_id);
+  const extra = summary.extra_asset_ids ?? [];
   const missing = summary.missing_asset_ids;
   const unexpected = [...apiInventory.unknown];
-  const found = [...apiInventory.sent].filter((code) => !misplaced.includes(code));
+  const discrepancies = new Set([...misplaced, ...extra]);
+  const found = [...apiInventory.sent].filter((code) => !discrepancies.has(code));
   renderInventoryResults([
-    ["Đúng vị trí", found], ["Thiếu", missing], ["Sai vị trí", misplaced], ["Ngoài danh mục (ghi nhận tại UI)", unexpected],
+    ["Đúng vị trí", found], ["Thiếu", missing], ["Sai vị trí", misplaced], ["Tài sản dư", extra],
+    ["Ngoài danh mục (ghi nhận tại UI)", unexpected],
   ]);
 }
 

@@ -1,38 +1,11 @@
 """Lượt tra cứu và làm rõ có tham số được phân tích trên máy chủ."""
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 from time import time
 
-from . import agent, agent_store, rag
+from . import agent, agent_store, booking_dialog, rag
 from .agent_tools import VIETNAM
-
-_ROOM = r"LAB[0-9]+"
-_DAY = r"(ngày mai|ngày \d{1,2}/\d{1,2}(?:/\d{4})?)"
-_HOUR = r"(\d{1,2}(?:h\d{0,2}|:\d{2}))"
-_INTERVAL = rf"từ {_HOUR} (?:đến|tới) {_HOUR}"
-_SLOT = _DAY + rf"[,]? {_INTERVAL}"
-_ZONE = r"(?:,? (?:múi giờ )?(?:utc)?\+07:00)?"
-_BOOKING = agent._REQUEST_PREFIX + rf"đặt (?:phòng )?({_ROOM})"
-_UNKNOWN_ROOM = "?"
-
-
-def _slot(day, start, end):
-    today = datetime.now(VIETNAM).date()
-    if day == "ngày mai":
-        date = today + timedelta(days=1)
-    else:
-        parts = day.removeprefix("ngày ").split("/")
-        date = datetime(int(parts[2]) if len(parts) == 3 else today.year,
-                        int(parts[1]), int(parts[0])).date()
-    times = []
-    for value in (start, end):
-        hour, minute = re.split("[h:]", value)
-        times.append(datetime(date.year, date.month, date.day, int(hour),
-                              int(minute or "0"), tzinfo=VIETNAM))
-    if times[0] >= times[1]:
-        raise ValueError
-    return dict(zip(("start", "end"), (stamp.isoformat() for stamp in times)))
 
 
 def _context(owner, session):
@@ -75,6 +48,52 @@ def _read(name, args, owner):
 
 def _clarify(reason):
     return agent.Proposal("clarify", None, {}, reason, False)
+
+
+def _booking(draft, owner, session, state):
+    room = draft.get("room_id")
+    missing = [label for key, label in (("date", "ngày"), ("start", "giờ bắt đầu"), ("end", "giờ kết thúc"))
+               if key not in draft and not (key == "end" and "duration" in draft)]
+    # Lệnh một lượt không có phiên: không thể ghép thêm ngày giờ từ lượt sau.
+    if not session and room and missing and draft["intent"] == "book":
+        return agent.Proposal("rejected", None, {}, f"Hãy gửi lại {room} cùng ngày và khung giờ muốn đặt.", False)
+    state["draft"] = draft
+    if missing:
+        target = f" cho {room}" if room else ""
+        hint = "" if room else " Bạn có thể nêu mã phòng (ví dụ LAB01) hoặc để mình tìm phòng trống."
+        return _clarify(f"Bạn cho biết {', '.join(missing)}{target} nhé (giờ Việt Nam)."
+                        f" Ví dụ: ngày mai từ 8h đến 10h.{hint}")
+    slot = booking_dialog.interval(draft)
+    if draft["intent"] == "unspecified":
+        return _clarify("Bạn muốn kiểm tra lịch hay đặt phòng? Ví dụ: “Đặt LAB01”.")
+    if draft["intent"] == "book" and datetime.fromisoformat(slot["start"]) <= datetime.now(VIETNAM):
+        draft.pop("date")
+        return _clarify("Giờ bắt đầu đã qua. Bạn muốn chuyển sang ngày nào?")
+    minimum = draft.get("capacity", 1)
+    problem = ""
+    if room:
+        args = {"room_id": room, **slot}
+        check = _read("check_room_availability", args, owner)
+        if draft["intent"] == "search":
+            return check
+        info = check.arguments["results"]
+        if info["capacity"] < minimum:
+            problem = f"{room} chỉ có {info['capacity']} chỗ."
+        elif not info["available"]:
+            problem = f"{room} đã có lịch."
+        else:
+            state.pop("draft")
+            return agent.Proposal("proposed", "create_booking", args, "Xác nhận đặt phòng theo giờ Việt Nam.")
+        draft.pop("room_id")
+    result = _read("find_available_rooms", {**slot, "capacity": minimum}, owner)
+    if not session and draft["intent"] == "search":
+        return result
+    if not result.arguments["results"]:
+        return _clarify(f"{problem} Không có phòng phù hợp. Bạn muốn đổi ngày hoặc giờ nào?".strip())
+    draft["offered"] = True
+    if draft["intent"] == "search":
+        return result
+    return _clarify(f"{problem}\n{result.reason}".strip())
 
 
 def remember(owner, session, request, summary, state=None):
@@ -125,47 +144,34 @@ def _route(text, owner, session, state):
     awaiting = state.pop("awaiting", None)
     if awaiting == "capacity" and (room := re.fullmatch(r"(?:phong )?(lab\d+)", query)):
         return _read("lookup_room", {"room_id": room[1].upper()}, owner)
-    if session and re.fullmatch(agent._REQUEST_PREFIX + r"đặt(?: phòng)?", text):
-        state["draft"] = {"intent": "book"}
-        return agent.Proposal("clarify", None, {},
-            "Bạn muốn đặt phòng nào, ngày nào và từ mấy giờ đến mấy giờ? "
-            "Ví dụ: Đặt LAB01 ngày mai từ 8h đến 10h.", False)
-    match = re.fullmatch(_BOOKING, text, re.I)
-    if session and match:
-        state["draft"] = {"intent": "book", "room_id": match[1].upper()}
-        return agent.Proposal("clarify", None, {}, "Bạn muốn đặt phòng vào ngày nào và khung giờ nào?", False)
-
+    if session and re.fullmatch(agent._REQUEST_PREFIX + "đặt", text):
+        text += " phòng"
+    # Giữ luồng nhập giờ Việt Nam tường minh của LabDesk, không cần Ollama.
+    zoned = session and re.fullmatch(
+        agent._REQUEST_PREFIX + r"đặt (?:phòng )?lab[0-9]+ .+?(?:,? (?:múi giờ )?(?:utc)?\+07:00)", text)
+    if zoned:
+        text = re.sub(r",? (?:múi giờ )?(?:utc)?\+07:00$", "", text)
+        pending = {}
     try:
-        # For interactive sessions, explicit booking requests do not depend on
-        # the model's JSON. Full matches prevent inferred IDs or extra actions.
-        if session:
-            match = re.fullmatch(_BOOKING + " " + _SLOT + _ZONE, text, re.I)
-            if match:
-                room, day, start, end = match.groups()
-            else:
-                match = re.fullmatch(_BOOKING + " " + _INTERVAL + " " + _DAY + _ZONE, text, re.I)
-                if match:
-                    room, start, end, day = match.groups()
-            if match:
-                arguments = {"room_id": room.upper(), **_slot(day, start, end)}
-                state["draft"] = {"intent": "book"}
-                return agent.Proposal("proposed", "create_booking", arguments,
-                    "Vui lòng xác nhận đặt phòng theo khung giờ đã nêu (giờ Việt Nam).")
-        if match := re.fullmatch(_SLOT + r" có phòng nào còn trống(?: cho (\d{1,9}) người)?(?: không)?", text):
-            return _read("find_available_rooms", {**_slot(*match.groups()[:3]),
-                                                 "capacity": int(match[4] or 1)}, owner)
-        if match := re.fullmatch(rf"(?:phòng )?({_ROOM}) {_SLOT} (?:có )?còn trống(?: không)?", text, re.I):
-            return _read("check_room_availability", {"room_id": match[1].upper(),
-                         **_slot(*match.groups()[1:])}, owner)
-        if session and (match := re.fullmatch(_SLOT, text)):
-            room = pending.get("room_id")
-            if room and room != _UNKNOWN_ROOM:
-                arguments = {"room_id": room, **_slot(*match.groups())}
-                state["draft"] = {"intent": "book"}
-                return agent.Proposal("proposed", "create_booking", arguments, "Xác nhận đặt phòng theo khung giờ đã nêu.")
-            return agent.Proposal("clarify", None, {}, "Bạn muốn đặt phòng nào? Vui lòng nêu mã phòng.", False)
+        draft = booking_dialog.parse(text, pending, datetime.now(VIETNAM).date())
     except (ValueError, OverflowError):
-        return agent.Proposal("clarify", None, {}, "Vui lòng cung cấp ngày và giờ bắt đầu, kết thúc hợp lệ.", False)
+        if pending:
+            state["draft"] = pending
+        return _clarify("Bạn kiểm tra lại ngày, mã phòng và khoảng giờ nhé. Ví dụ: ngày mai 8h–10h.")
+    if draft:
+        if draft["intent"] == "interpret":
+            intent = agent.classify_room_request(text)
+            if not intent:
+                return _clarify("Bạn muốn tìm phòng trống hay đặt phòng? Hãy nêu rõ ngày và khung giờ nhé.")
+            # Khi chỉ mô hình nhận ra ý định, không tự cấp phiếu dù đã đủ dữ liệu.
+            draft["intent"] = intent
+            if intent == "book" and all(k in draft for k in ("room_id", "date", "start", "end")):
+                draft["intent"] = "unspecified"
+        if (zoned and draft["intent"] == "book" and "capacity" not in draft
+                and all(k in draft for k in ("room_id", "date", "start", "end"))):
+            args = {"room_id": draft["room_id"], **booking_dialog.interval(draft)}
+            return agent.Proposal("proposed", "create_booking", args, "Xác nhận đặt phòng theo giờ Việt Nam.")
+        return _booking(draft, owner, session, state)
 
     # Khi người dùng chỉ biết loại máy, đưa lựa chọn thật thay vì để
     # mô hình tự chọn mã để mượn. Đây chỉ là một lượt đọc.

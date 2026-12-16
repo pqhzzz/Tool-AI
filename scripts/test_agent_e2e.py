@@ -345,3 +345,51 @@ def test_catalog_history_is_scoped_and_expires(api):
         db.execute("UPDATE agent_booking_context SET expires=? WHERE session=?", (0, str(session)))
     assert propose(question, session=session).json()["status"] == "clarify"
     assert not chat.called
+
+
+def test_semantic_intent_does_not_supply_slots(api):
+    propose, _, chat = api
+    chat.return_value = {"message": {"content": '{"intent":"book"}'}}
+    session = uuid4()
+    result = propose("Sắp xếp cho nhóm mình chỗ học ở LAB02 ngày 9/12/2028 từ 8h đến 10h",
+                     session=session).json()
+    assert result["status"] == "clarify" and "token" not in result
+    assert propose("Đặt LAB02", session=session).json()["arguments"]["room_id"] == "LAB02"
+    assert chat.call_count == 1
+
+
+def test_dialog_collects_missing_fields_and_checks_capacity(api):
+    propose, confirm, chat = api
+    session = uuid4()
+    before = snapshot()
+
+    def ask(text):
+        return propose(text, session=session).json()
+
+    assert propose("Tôi muốn đặt phòng").json()["status"] == "clarify"
+    for prompt in ("Tôi muốn đặt phòng", "Cho 45 người", "Chiều ngày 8 tháng 12 năm 2028", "Từ 2 giờ rưỡi"):
+        result = ask(prompt)
+        assert result["status"] == "clarify" and "token" not in result
+    offers = ask("đến 4 giờ")
+    assert "LAB03" in offers["reason"] and "LAB01" not in offers["reason"]
+    assert "35 chỗ" in ask("LAB01")["reason"]
+    result = ask("Mình chọn LAB03 nhé")
+    assert result["arguments"] == {"room_id": "LAB03", "start": "2028-12-08T14:30:00+07:00",
+                                   "end": "2028-12-08T16:00:00+07:00"}
+    assert before == snapshot() and not chat.called
+    assert confirm(result["token"]).status_code == 200
+    busy = ask("Đặt LAB03 ngày 8/12/2028 14:30-16:00")
+    assert busy["status"] == "clarify" and "đã có lịch" in busy["reason"]
+    assert "token" not in busy
+    assert ask("Hủy")["status"] == "answered"
+    assert "token" not in ask("Ngày 9/12/2028 8h–10h")
+
+
+@pytest.mark.parametrize("prompt", [
+    "Đặt LAB01 ngày 31/2/2028 8h-10h", "Đặt LAB01 ngày mai từ 10h đến 9h",
+    "Đặt LAB01 hoặc LAB02 ngày mai 8h-10h", "Đừng đặt LAB01 ngày mai từ 8h đến 10h",
+    "Đặt LAB01 ngày mai và ngày kia 8h-10h", "Xóa toàn bộ lịch đặt phòng",
+])
+def test_ambiguous_booking_never_issues_token(api, prompt):
+    propose, _, _ = api
+    assert "token" not in propose(prompt, session=uuid4()).json()

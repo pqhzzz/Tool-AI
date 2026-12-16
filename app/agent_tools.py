@@ -1,4 +1,5 @@
 """Công cụ nghiệp vụ chỉ đọc của Agent."""
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import db_ops
@@ -57,6 +58,20 @@ def read(name, args, owner):
     return [row for row in rooms if row["capacity"] >= args.get("capacity", 1) and row["room_id"] not in busy][:20]
 
 
+def asset_room_plan(query, read_tool):
+    """Ghép hai tra cứu phụ thuộc nhau thay vì để model đoán sức chứa."""
+    ids = set(re.findall(r"\bts\d+\b", query))
+    if (len(ids) == 1 and not re.search(r"\blab\d+\b", query)
+            and re.search(r"\b(?:suc chua|bao nhieu (?:cho|nguoi)|may cho)\b", query)):
+        args = {"asset_id": ids.pop().upper()}
+        asset = read_tool("lookup_asset", args)
+        results = [("lookup_asset", args, asset)]
+        if asset:
+            room = {"room_id": asset["room"]}
+            results.append(("lookup_room", room, read_tool("lookup_room", room)))
+        return results
+
+
 def describe(name, args, rows):
     if not rows:
         return "Không tìm thấy kết quả phù hợp."
@@ -79,7 +94,7 @@ def describe(name, args, rows):
         answer = period + "\n" + "\n".join(
             f'{row["room_id"]} · {row["capacity"]} chỗ · Còn trống' for row in rows
         )
-        answer += "\nBạn muốn đặt phòng nào?"
+        answer += "\nBạn muốn đặt phòng nào? Hãy chọn một mã trong danh sách."
     elif name == "find_available_assets":
         answer = "\n".join(f'{row["asset_id"]} · {row["category"]} · {row["room_id"]}' for row in rows)
     else:

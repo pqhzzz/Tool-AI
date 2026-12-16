@@ -393,3 +393,42 @@ def test_dialog_collects_missing_fields_and_checks_capacity(api):
 def test_ambiguous_booking_never_issues_token(api, prompt):
     propose, _, _ = api
     assert "token" not in propose(prompt, session=uuid4()).json()
+
+
+def test_borrow_selection_and_return_by_number(api):
+    propose, confirm, chat = api
+    session = uuid4()
+
+    def ask(text):
+        return propose(text, session=session).json()
+
+    assert ask("Tôi muốn mượn một thiết bị")["status"] == "clarify"
+    assert "TS0004" in ask("Máy chiếu ở LAB04")["reason"]
+    assert "token" not in ask("TS9999")
+    token = ask("TS0004")["token"]
+    loan = confirm(token).json()["id"]
+    assert ask("Tôi muốn trả thiết bị")["status"] == "clarify"
+    result = ask(f"#{loan}")
+    assert result["action"] == "return_loan" and result["arguments"] == {"loan_id": str(loan)}
+    assert not chat.called and snapshot()[1][-1][-1] is None
+
+
+def test_native_tool_rounds_history_and_server_side_plan(api):
+    propose, _, chat = api
+    session = uuid4()
+    result = propose("TS0004 ở phòng nào và phòng đó có bao nhiêu chỗ?", session=session).json()
+    assert "LAB04 · 50 chỗ" in result["reason"] and not chat.called
+
+    def call(name, **args):
+        return {"message": {"role": "assistant", "tool_calls": [{"function": {"name": name, "arguments": args}}]}}
+
+    chat.side_effect = [call("lookup_asset", asset_id="TS0004"), call("lookup_room", room_id="LAB04"),
+                        {"message": {"content": '\x60\x60\x60json\n{"action":"answer"}\n\x60\x60\x60'}}]
+    answer = propose("Kiểm tra lại thông tin đó nhé", session=session).json()
+    assert [q["tool"] for q in answer["arguments"]["queries"]] == ["lookup_asset", "lookup_room"]
+    assert "LAB04" in chat.call_args_list[0].args[0][-2]["content"]
+    assert json.loads(chat.call_args_list[1].args[0][-1]["content"])["room"] == "LAB04"
+    assert answer["status"] == "answered" and "token" not in answer
+    chat.side_effect = [call("get_my_loans"), call("get_my_loans")]
+    assert propose("Tôi còn giữ gì?", user=1, session=session).json()["status"] == "answered"
+    assert len(chat.call_args_list[-2].args[0]) == 2

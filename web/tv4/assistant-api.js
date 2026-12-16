@@ -1,6 +1,10 @@
 "use strict";
 
-const assistantSessionId = globalThis.crypto?.randomUUID?.();
+// randomUUID chỉ có trên HTTPS hoặc localhost; phòng máy có thể dùng HTTP nội bộ.
+const assistantSessionId = globalThis.crypto?.randomUUID?.() ??
+  globalThis.crypto?.getRandomValues(new Uint8Array(16)).reduce(
+    (id, byte) => id + byte.toString(16).padStart(2, "0"), "");
+let assistantFollowUp = false;
 
 function configureApiAssistant() {
   $("#assistant-mode").hidden = false;
@@ -11,7 +15,7 @@ function configureApiAssistant() {
     "Tra cứu danh mục hoặc gửi yêu cầu cho trợ lý. Máy chủ chỉ ghi thao tác sau khi bạn xác nhận.";
   const tomorrow = formatDate(labStamp(Date.now() + 86400000).date);
   const examples = [
-    ["Thử đặt phòng", `Đặt LAB01 từ 08:00 đến 10:00 ngày ${tomorrow}, múi giờ +07:00.`],
+    ["Thử đặt phòng", `Mình muốn đặt phòng cho 40 người ngày ${tomorrow} từ 8h đến 10h.`],
     ["Thử mượn thiết bị", "Cho mình mượn một máy chiếu nhé."],
     ["Tra cứu tài sản", "TS0001 ở phòng nào?"],
   ];
@@ -41,6 +45,10 @@ function describeApiProposal(proposal) {
 
 function isCatalogQuestion(text) {
   const words = text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+  if (/\bphong (do|nay|ay)\b/.test(words)) return false;
+  if (assistantFollowUp && /\b(?:lab\s*\d+|ts\d+|phong|chon|doi|luc|ngay|laptop|may chieu|may do|kinh hien vi)\b/.test(words)) return false;
+  if (/\bts\d+\b/.test(words) && /\b(suc chua|bao nhieu (cho|nguoi)|may cho)\b/.test(words)) return false;
+  if (/\b(?:book|giu cho|dang ky phong|hom nay|mai|ngay kia|tuan sau|ranh|trong khong|co lich|xem lich)\b|\d\s*(?:h\b|h\d|:|\/|gio)/.test(words)) return false;
   if (/\b(?:co the muon|muon duoc|con muon)\b/.test(words) && !/\bts\d+\b/.test(words)) return false;
   if (/\b(dat|tra phieu|tra luot|tra thiet bi|tra ts\d+|qua han|cua toi|ngay mai|con trong|tu \d+h)\b/.test(words)) return false;
   if (/\b(tra cuu|thong tin|tim|xem|kiem tra|o dau|phong nao|bao nhieu|tinh trang)\b/.test(words)) return true;
@@ -61,7 +69,9 @@ async function handleApiAssistant(text) {
   progress.textContent = lookup ? "Đang tra cứu dữ liệu…" : "Trợ lý đang phân tích yêu cầu…";
   try {
     if (lookup) {
-      const response = await apiRequest("/api/rag/ask", { body: { question: text }, auth: Boolean(apiToken) });
+      const response = await apiRequest("/api/rag/ask", {
+        body: { question: text, session_id: apiToken ? assistantSessionId : undefined }, auth: Boolean(apiToken),
+      });
       const message = appendMessage("Trợ lý", response.answer);
       const label = response.mode === "count" ? "Nguồn minh họa" : "Nguồn";
       for (const source of response.sources ?? []) {
@@ -74,6 +84,8 @@ async function handleApiAssistant(text) {
     const proposal = await apiRequest("/api/agent/propose", {
       body: { request: text, session_id: assistantSessionId },
     });
+    assistantFollowUp = proposal.status === "clarify" ||
+      ["find_available_rooms", "check_room_availability"].includes(proposal.arguments?.tool);
     const details = proposal.status === "proposed" && proposal.token && describeApiProposal(proposal);
     if (!details) {
       const unavailable = proposal.status === "unavailable";

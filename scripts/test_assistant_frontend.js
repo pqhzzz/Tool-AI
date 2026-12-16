@@ -73,6 +73,19 @@ test("chế độ tự nhận biết phân biệt tra cứu với đề nghị m
   assert.deepEqual(ui.calls.map(({ path }) => path), ["/api/rag/ask", "/api/agent/propose"]);
 });
 
+test("chế độ tự nhận biết giữ mã phòng và mã máy trong hội thoại", async () => {
+  const ui = setup({ mode: "auto" });
+  for (const [question, reply] of [["Tôi muốn đặt phòng", "LAB02"], ["Cho mình mượn máy chiếu", "TS0004"]]) {
+    ui.responses.push([200, { status: "clarify", reason: "Chọn mã" }], [200, proposal]);
+    await ui.send(question);
+    await ui.send(reply);
+  }
+  ui.responses.push([200, { status: "answered", reason: "LAB04 · 50 chỗ" }]);
+  await ui.send("TS0004 ở phòng nào và phòng đó có bao nhiêu chỗ?");
+  assert.equal(ui.calls.length, 5);
+  assert.ok(ui.calls.every(({ path }) => path === "/api/agent/propose"));
+});
+
 test("RAG hiện nguồn có thể mở và dọn trạng thái đang tra cứu", async () => {
   const ui = setup({ mode: "lookup" });
   ui.responses.push([200, {

@@ -201,54 +201,116 @@ def read_answer(results):
                     "\n".join(answers), False)
 
 
-def propose(request: str, *, owner: str | None = None) -> Proposal:
-    """Phân tích một yêu cầu và trả về đề xuất, tuyệt đối không ghi dữ liệu."""
+def invalid_request(request):
     if not isinstance(request, str) or not request.strip():
         return _rejected("Yêu cầu trống.")
     if len(request) > 4000:
         return _rejected("Yêu cầu vượt quá giới hạn độ dài.")
     if _INJECTION.search(" ".join(unicodedata.normalize("NFKC", request).split())):
         return _rejected("Yêu cầu có dấu hiệu tiêm chỉ thị.")
-    business_results = []
+    query = rag.normalize(request)
+    if re.search(r"\b(?:khong (?:muon |can )?|dung )(?:dat|book|muon|tra)\b", query):
+        return _rejected("Mình không tạo đề xuất cho yêu cầu phủ định.")
+    if re.search(r"\b(?:xoa|huy) (?:toan bo |tat ca )?(?:lich|dat phong|phieu)\b", query):
+        return _rejected("Trợ lý không hỗ trợ xóa lịch hoặc phiếu.")
+
+
+def classify_room_request(text):
+    """Chỉ nhận diện ý định. Model không được tự tạo tham số đặt phòng."""
+    schema = {"type": "object", "additionalProperties": False, "required": ["intent"],
+              "properties": {"intent": {"type": "string", "enum": ["search", "book", "other"]}}}
+    try:
+        if llm.co_ollama():
+            response = llm.chat([
+                {"role": "system", "content": "Phân loại câu tiếng Việt. search: tìm phòng hoặc hỏi lịch "
+                 "phòng trống. book: muốn đặt phòng. other: không rõ, phủ định hoặc mục đích khác."},
+                {"role": "user", "content": text},
+            ], schema=schema)
+            decision = _decode(_model_message(response).get("content"))
+            if decision in ({"intent": "search"}, {"intent": "book"}):
+                return decision["intent"]
+    except (agent_store.StoreError, httpx.HTTPError, RuntimeError, ValueError):
+        pass
+    return None
+
+
+def _plan(messages, owner, use_tools):
+    results, seen = [], set()
+    for step in range(_MAX_ROUNDS + 1):
+        try:
+            if use_tools and step < _MAX_ROUNDS and len(results) < _MAX_CALLS:
+                response = llm.chat(list(messages), tools=agent_store.READ_TOOLS)
+            else:
+                response = llm.chat(list(messages), schema=_schema(bool(results)))
+        except llm.OllamaError as exc:
+            if str(exc) not in {"invalid_json", "invalid_response"}:
+                raise
+            # Cùng ngân sách sửa lỗi với JSON sai bên trong message.content.
+            message = {}
+            break
+        message = _model_message(response)
+        calls = message.get("tool_calls")
+        if calls is None or calls == []:
+            break
+        if (not owner or not isinstance(calls, list) or step == _MAX_ROUNDS
+                or len(calls) > 3 or len(results) + len(calls) > _MAX_CALLS):
+            return _rejected("Yêu cầu công cụ không hợp lệ hoặc vượt giới hạn.")
+        messages.append(message)
+        for call in calls:
+            fn = call.get("function") if isinstance(call, dict) else None
+            if not isinstance(fn, dict) or not {"name", "arguments"} <= fn.keys():
+                return _rejected("Yêu cầu công cụ không hợp lệ.")
+            name, args = fn["name"], fn["arguments"]
+            key = json.dumps([name, args], sort_keys=True)
+            if key in seen:
+                return read_answer(results)
+            seen.add(key)
+            rows = agent_store.read_tool(name, args, owner)
+            results.append((name, args, rows))
+            messages.append({"role": "tool", "tool_name": name,
+                             "content": json.dumps(rows, ensure_ascii=False)})
+
+    for attempt in range(2):
+        content = message.get("content")
+        decision = _decode(content)
+        if results and decision == {"action": "answer"}:
+            return read_answer(results)
+        if decision == {"action": "reject"}:
+            return _rejected("Mình hỗ trợ tra cứu phòng, thiết bị, đặt phòng và mượn trả.")
+        if decision == {"action": "clarify"}:
+            return Proposal("clarify", None, {}, "Bạn cho biết mã phòng và khung giờ, "
+                            "mã thiết bị cần mượn hoặc số phiếu cần trả nhé.", False)
+        proposal = validate_model_result(content)
+        if proposal.status == "proposed":
+            return proposal
+        if not attempt:
+            messages.append({"role": "user", "content": "Phản hồi sai định dạng. Trả lại đúng "
+                             "JSON theo schema cho yêu cầu trên. Không đoán thông tin thiếu."})
+            message = _model_message(llm.chat(messages, schema=_schema(bool(results))))
+            if message.get("tool_calls") not in (None, []):
+                return _rejected("Không cho phép gọi công cụ khi sửa định dạng.")
+    if results:
+        return read_answer(results)
+    return _rejected("Mình chưa hiểu yêu cầu. Bạn có thể nói “Tôi muốn đặt phòng” hoặc “Mượn TS0004”.")
+
+
+def propose(request: str, *, owner: str | None = None, history=()) -> Proposal:
+    """Chỉ đề xuất hành động khớp với nội dung vừa nhận, không dựa vào lịch sử để ghi."""
+    if error := invalid_request(request):
+        return error
     try:
         if not llm.co_ollama():
             return _unavailable("Ollama không khả dụng; không tạo đề xuất khi offline.")
-        messages = [
-            {"role": "system", "content": _SYSTEM_PROMPT},
-            {"role": "user", "content": request},
-        ]
-        response = (llm.chat(messages, tools=agent_store.READ_TOOLS)
-                    if owner and not requested_asset(request) else llm.chat(messages, schema=_schema(False)))
-        message = _model_message(response)
-        calls = message.get("tool_calls")
-        if calls is not None:
-            if not isinstance(calls, list) or len(calls) > 3 or (calls and not owner):
-                return _rejected("Yêu cầu công cụ không hợp lệ.")
-        if calls:
-            messages.append(message)
-            for call in calls:
-                function = call.get("function") if isinstance(call, dict) else None
-                if not isinstance(function, dict) or not {"name", "arguments"} <= function.keys():
-                    return _rejected("Yêu cầu công cụ không hợp lệ.")
-                result = agent_store.read_tool(function["name"], function["arguments"], owner)
-                messages.append({"role": "tool", "tool_name": function["name"], "content": json.dumps(result)})
-                business_results.append((function["name"], function["arguments"], result))
-            message = _model_message(llm.chat(messages, schema=_schema(True)))
-            if message.get("tool_calls") not in (None, []):
-                return _rejected("Đã hết lượt tra cứu; không tạo đề xuất.")
-        content = message.get("content", "")
+        today = datetime.now(agent_tools.VIETNAM).date()
+        messages = [{"role": "system", "content": _SYSTEM_PROMPT + f"Hôm nay: {today} (UTC+7)."},
+                    *history, {"role": "user", "content": request}]
+        # Lệnh đã đủ dữ liệu không cần mang theo danh sách công cụ dài.
+        explicit_time = re.search(r"\bđặt\b.*(?:[+-]\d\d:\d\d|T\d\d:\d\d.*Z)", request, re.I)
+        proposal = _plan(messages, owner, owner and not (requested_asset(request) or explicit_time))
     except agent_store.StoreError as exc:
         return _unavailable(str(exc)) if exc.status == 503 else _rejected(str(exc))
-    except (httpx.HTTPError, RuntimeError, ValueError):
+    except (httpx.HTTPError, RuntimeError, ValueError, RecursionError):
         return _unavailable("Không thể truy cập Ollama; thử lại sau.")
-    if business_results:
-        try:
-            answer = json.loads(content)
-        except (ValueError, TypeError, RecursionError):
-            answer = None
-        if answer == {"action": "answer"}:
-            return read_answer(business_results)
-    proposal = validate_model_result(content)
     if proposal.status != "proposed":
         return proposal
     text = " ".join(unicodedata.normalize("NFC", request).strip().rstrip(".!?").split())
@@ -264,7 +326,8 @@ def propose(request: str, *, owner: str | None = None) -> Proposal:
         requested_id = match[1].upper() if match else None
     if requested_id != proposal.arguments[field].upper():
         return _rejected("Đề xuất chưa khớp thao tác, mã hoặc khoảng giờ trong yêu cầu.")
-    return replace(proposal, arguments={**proposal.arguments, field: requested_id})
+    return replace(proposal, arguments={**proposal.arguments, field: requested_id},
+                   reason="Đề xuất đang chờ bạn xác nhận. Chưa ghi dữ liệu.")
 
 
 class ConfirmationGate:

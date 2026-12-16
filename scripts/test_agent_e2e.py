@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app import agent_store, config, db_ops
+from app import agent_store, config, db_ops, llm
 from app.audit_ops import list_audit_log
 from app.main import app
 
@@ -294,3 +294,26 @@ def test_fenced_decision_is_validated_as_a_whole(api):
     result = propose("Mượn TS0004").json()
     assert result["status"] == "proposed" and chat.call_count == 1
     assert chat.call_args.kwargs["schema"]["oneOf"]
+
+
+@pytest.mark.parametrize("invalid", ["Không phải JSON", '{"action":"borrow"}', '{"action":"answer"}'])
+def test_one_structured_retry_and_grounding(api, invalid):
+    propose, _, chat = api
+    chat.side_effect = [{"message": {"content": invalid}}, model("create_loan", {"asset_id": "TS0004"})]
+    assert propose("Mượn TS0004").json()["status"] == "proposed"
+    assert chat.call_count == 2 and "oneOf" in chat.call_args.kwargs["schema"]
+    chat.side_effect = [{"message": {"content": invalid}}, model("create_loan", {"asset_id": "TS0005"})]
+    assert "token" not in propose("Mượn TS0004").json()
+    assert chat.call_count == 4
+
+
+def test_repair_budget_and_tool_budget(api):
+    propose, _, chat = api
+    chat.side_effect = [llm.OllamaError("invalid_json"), {"message": {"content": "?"}}]
+    assert propose("Mượn TS0004").json()["status"] == "rejected"
+    assert chat.call_count == 2
+    chat.reset_mock()
+    chat.side_effect = [{"message": {"tool_calls": [{"function": {
+        "name": "lookup_room", "arguments": {"room_id": f"LAB0{n}"}}}]}} for n in range(1, 5)]
+    assert propose("So sánh sức chứa các phòng").json()["status"] == "rejected"
+    assert chat.call_count == 4 and "schema" in chat.call_args.kwargs

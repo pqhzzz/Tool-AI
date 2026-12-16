@@ -87,14 +87,16 @@ def _chat_response(payload):
     return payload
 
 
-def chat(messages: list, tools: list | None = None) -> dict:
+def chat(messages: list, tools: list | None = None, *, schema: dict | None = None) -> dict:
     global _readiness
     body = {"model": config.MO_HINH_SINH, "messages": messages, "stream": False,
             "options": {"temperature": 0}}
     if tools:
         body["tools"] = tools
     else:
-        body["format"] = "json"
+        body["format"] = schema or "json"
+    if tools or schema:
+        body["options"]["num_predict"] = 192
     try:
         return _request("/api/chat", _chat_response, body=body)
     except OllamaError:

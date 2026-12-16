@@ -285,3 +285,12 @@ def test_room_capacity_search_and_count(tmp_path, monkeypatch):
         assert ask("Phòng LAB01 cho 40 người")["mode"] == "no_match"
         assert ask("Phòng đúng 41 chỗ")["sources"] == []
         assert ask("Phòng cho 40 người còn trống ngày mai")["mode"] == "unsupported"
+
+
+def test_fenced_decision_is_validated_as_a_whole(api):
+    propose, _, chat = api
+    content = model("create_loan", {"asset_id": "TS0004"})["message"]["content"]
+    chat.return_value = {"message": {"content": f"```json\n{content}\n```"}}
+    result = propose("Mượn TS0004").json()
+    assert result["status"] == "proposed" and chat.call_count == 1
+    assert chat.call_args.kwargs["schema"]["oneOf"]

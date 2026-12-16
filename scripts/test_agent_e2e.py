@@ -329,3 +329,19 @@ def test_repair_budget_and_tool_budget(api):
 def test_vietnamese_time(prompt, day, start, end):
     draft = booking_dialog.parse(prompt, {}, date(2026, 12, 31))
     assert (draft["date"], draft["start"], draft["end"]) == (day, start, end)
+
+
+def test_catalog_history_is_scoped_and_expires(api):
+    propose, _, chat = api
+    session = uuid4()
+    auth = {"Authorization": "Bearer " + agent_store.provision("A")}
+    body = {"question": "TS0004 ở đâu?", "session_id": str(session)}
+    with TestClient(app) as client, patch("app.llm.co_ollama", return_value=False):
+        assert client.post("/api/rag/ask", json=body, headers=auth).is_success
+    question = "Phòng đó có bao nhiêu chỗ?"
+    assert propose(question, session=session).json()["arguments"]["results"]["capacity"] == 50
+    assert propose(question, user=1, session=session).json()["status"] == "clarify"
+    with agent_store.connection(write=True) as db:
+        db.execute("UPDATE agent_booking_context SET expires=? WHERE session=?", (0, str(session)))
+    assert propose(question, session=session).json()["status"] == "clarify"
+    assert not chat.called

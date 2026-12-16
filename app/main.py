@@ -49,6 +49,7 @@ class AgentRequest(BaseModel):
 
 class LookupRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    session_id: uuid.UUID | None = None
 
 
 class ConfirmRequest(BaseModel, extra="forbid"):
@@ -135,7 +136,10 @@ def lookup(body: LookupRequest, credentials: Annotated[
     """Tra cứu dữ liệu hiện hành, dùng danh tính đã xác thực cho lượt mượn."""
     try:
         owner = agent_store.authenticate(credentials.credentials) if credentials else None
-        return rag.answer(body.question, owner=owner)
+        answer = rag.answer(body.question, owner=owner)
+        if owner and body.session_id and answer.get("sources"):
+            agent_turns.remember(owner, str(body.session_id), body.question, answer["answer"])
+        return answer
     except sqlite3.OperationalError as exc:
         raise HTTPException(503, "Cơ sở dữ liệu chưa sẵn sàng.") from exc
 

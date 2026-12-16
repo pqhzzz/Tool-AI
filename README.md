@@ -51,11 +51,41 @@ chọn nguồn; không có Ollama vẫn trả kết quả trích xuất. Chạy 
 Tra cứu sức chứa: “Tìm phòng cho 65 người” lọc các phòng có ít nhất 65 chỗ;
 “Đếm phòng tối đa 40 chỗ” đếm theo giới hạn trên. Kết quả không phản ánh lịch trống.
 
-Ví dụ đặt phòng: “Đặt LAB01 từ 08:00 đến 10:00 ngày 08/12/2027, múi giờ +07:00.”
-Hoặc nêu hai thời điểm ISO 8601 có offset. Thiếu ngày/giờ/múi giờ hoặc giờ
-model đề xuất không khớp thì không cấp phiếu. Ba công cụ Ollama chỉ đọc phòng,
-tài sản và lượt mượn của chính người dùng. Trước khi ghi, máy chủ kiểm tra lại
-quyền và xung đột trong cùng transaction với việc tiêu phiếu.
+### Hội thoại nhiều lượt
+
+Trong LabDesk, thử gửi lần lượt **“Tôi muốn đặt phòng” → “Cho 40 người” →
+“Chiều mai từ 2 giờ rưỡi đến 4 giờ” → một mã phòng trong danh sách**.
+Trợ lý kiểm tra lịch và sức chứa, không tự chọn phòng. Bạn có thể dùng “thứ hai
+tuần sau lúc 8h trong 90 phút” hoặc “ngày 08/12/2030 8h–10h”. Giờ địa phương
+là UTC+7. Trong phiên, lệnh đặt phòng có đuôi +07:00 được phân tích cục bộ.
+Với hai mốc ISO 8601 hoặc múi giờ khác, máy chủ đối chiếu
+thời điểm do Ollama trả về với câu gốc.
+
+- Khi gọi API, tạo một UUID và gửi cùng `session_id` cho từng lượt ở
+  `/api/agent/propose` và `/api/rag/ask` sau khi đăng nhập. Bỏ trường này nếu
+  muốn hỏi từng câu độc lập. `clarify` là hỏi thêm, `answered` là kết quả đọc;
+  chỉ `proposed` mới có phiếu chờ xác nhận.
+- SQLite lưu bản nháp và tối đa 4 cặp hỏi/đáp rút gọn theo tài khoản và phiên.
+  Hết hạn sau 10 phút không cập nhật; dọn bản ghi hết hạn khi lưu phiên.
+  Gửi “Làm lại” để xóa ngữ cảnh, không hủy lịch hoặc thu hồi phiếu đã cấp.
+  Lịch sử có thể được gửi đến máy chủ Ollama đã cấu hình. Không nhập bí mật.
+- Thử “Mượn máy chiếu ở LAB04” rồi chọn mã TS; hoặc “TS0004 nằm ở phòng nào
+  và phòng đó có bao nhiêu chỗ?”. Các mẫu rõ nghĩa xử lý được khi offline.
+  Với câu khó, Ollama hỗ trợ phân loại và có thể gọi tối đa 5 công cụ đọc
+  trong 3 vòng. Phản hồi sai định dạng được thử lại một lần theo JSON Schema.
+  Trước khi ghi, máy chủ kiểm tra lại quyền và xung đột trong cùng giao dịch
+  với việc tiêu phiếu.
+
+Đánh giá trong PowerShell với mô hình đã cài trên máy:
+
+```powershell
+$env:MO_HINH_SINH = "qwen2.5:3b"  # Hoặc llama3.2
+python -m scripts.danh_gia_agent --live --dialog
+```
+
+`--dialog` chạy cả bộ định tuyến hội thoại với SQLite tạm, không xác nhận
+giao dịch. Bỏ `--dialog` để đo riêng luồng đề xuất qua mô hình và bộ kiểm tra
+đầu ra. Bỏ `--live` để dùng phản hồi giả lập.
 
 Chạy `python -m pytest -q scripts/test_agent_e2e.py` để đối chiếu bảng nghiệp vụ
 trước/sau xác nhận trên DB tạm. Các ca này không chứng minh bộ lọc phát hiện

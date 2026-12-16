@@ -127,3 +127,130 @@ def test_loan_forbidden_when_requesting_another_users_loan(
 
     assert loan["owner"] == OWNER_A
     assert loan["returned"] is None
+
+
+def test_loan_api_create_list_and_return(loan_env):
+    headers = loan_env["headers_a"]
+
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/loans",
+            json={
+                "asset_id": ASSET_ID,
+                "borrowed": "2026-12-16",
+                "due": "2026-12-20",
+            },
+            headers=headers,
+        )
+        assert created.status_code == 201, created.text
+        loan_id = created.json()["loan_id"]
+
+        listed = client.get("/api/loans", headers=headers)
+        assert listed.status_code == 200
+        assert any(item["loan_id"] == loan_id for item in listed.json())
+
+        active = client.get(
+            "/api/loans?active_only=true",
+            headers=headers,
+        )
+        assert active.status_code == 200
+        assert any(item["loan_id"] == loan_id for item in active.json())
+
+        returned = client.post(
+            f"/api/loans/{loan_id}/return",
+            headers=headers,
+        )
+        assert returned.status_code == 200, returned.text
+        assert returned.json()["loan_id"] == loan_id
+        assert returned.json()["returned"]
+
+        repeated = client.post(
+            f"/api/loans/{loan_id}/return",
+            headers=headers,
+        )
+        assert repeated.status_code == 409
+
+        active_after_return = client.get(
+            "/api/loans?active_only=true",
+            headers=headers,
+        )
+        assert all(
+            item["loan_id"] != loan_id
+            for item in active_after_return.json()
+        )
+
+
+def test_loan_api_isolates_loans_by_owner(loan_env):
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/loans",
+            json={
+                "asset_id": ASSET_ID,
+                "borrowed": "2026-12-16",
+                "due": "2026-12-20",
+            },
+            headers=loan_env["headers_a"],
+        )
+        assert created.status_code == 201, created.text
+        loan_id = created.json()["loan_id"]
+
+        other_list = client.get(
+            "/api/loans",
+            headers=loan_env["headers_b"],
+        )
+        assert other_list.status_code == 200
+        assert all(
+            item["loan_id"] != loan_id
+            for item in other_list.json()
+        )
+
+        forbidden_return = client.post(
+            f"/api/loans/{loan_id}/return",
+            headers=loan_env["headers_b"],
+        )
+        assert forbidden_return.status_code == 403
+
+
+def test_loan_api_rejects_missing_asset_and_invalid_date_order(loan_env):
+    headers = loan_env["headers_a"]
+
+    with TestClient(app) as client:
+        missing_asset = client.post(
+            "/api/loans",
+            json={
+                "asset_id": "UNKNOWN_TEST_ASSET",
+                "borrowed": "2026-12-16",
+                "due": "2026-12-20",
+            },
+            headers=headers,
+        )
+        assert missing_asset.status_code == 404
+
+        invalid_dates = client.post(
+            "/api/loans",
+            json={
+                "asset_id": ASSET_ID,
+                "borrowed": "2026-12-25",
+                "due": "2026-12-20",
+            },
+            headers=headers,
+        )
+        assert invalid_dates.status_code == 422
+
+
+def test_loan_api_requires_authentication():
+    with TestClient(app) as client:
+        listed = client.get("/api/loans")
+        created = client.post(
+            "/api/loans",
+            json={
+                "asset_id": ASSET_ID,
+                "borrowed": "2026-12-16",
+                "due": "2026-12-20",
+            },
+        )
+        returned = client.post("/api/loans/1/return")
+
+    assert listed.status_code == 401
+    assert created.status_code == 401
+    assert returned.status_code == 401

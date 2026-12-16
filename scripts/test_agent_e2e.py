@@ -1,6 +1,7 @@
 """Chạy: python -m pytest -q scripts/test_agent_e2e.py (SQLite tạm, Ollama giả lập)."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from threading import Barrier
 from unittest.mock import patch
 from uuid import uuid4
@@ -8,7 +9,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app import agent_store, config, db_ops, llm
+from app import agent_store, booking_dialog, config, db_ops, llm
 from app.audit_ops import list_audit_log
 from app.main import app
 
@@ -317,3 +318,14 @@ def test_repair_budget_and_tool_budget(api):
         "name": "lookup_room", "arguments": {"room_id": f"LAB0{n}"}}}]}} for n in range(1, 5)]
     assert propose("So sánh sức chứa các phòng").json()["status"] == "rejected"
     assert chat.call_count == 4 and "schema" in chat.call_args.kwargs
+
+
+@pytest.mark.parametrize(("prompt", "day", "start", "end"), [
+    ("Dat phong LAB01 ngay mai tu 8h30 den 10h", "2027-01-01", "08:30", "10:00"),
+    ("Đặt LAB01 thứ hai tuần sau lúc 8 giờ trong 90 phút", "2027-01-04", "08:00", "09:30"),
+    ("Đặt LAB01 ngày mốt 2-4 giờ chiều", "2027-01-02", "14:00", "16:00"),
+    ("Cho mình đặt phòng LAB01 tối mai 7h-9h nhé", "2027-01-01", "19:00", "21:00"),
+])
+def test_vietnamese_time(prompt, day, start, end):
+    draft = booking_dialog.parse(prompt, {}, date(2026, 12, 31))
+    assert (draft["date"], draft["start"], draft["end"]) == (day, start, end)

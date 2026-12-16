@@ -15,12 +15,16 @@ TOOLS = {
 SCHEMAS = [
     {"type": "function", "function": {"name": name, "description": description,
      "parameters": {"type": "object", "required": list(required), "additionalProperties": False,
-                    "properties": {key: {"type": kind} for key, kind in (required | optional).items()}}}}
+                    "properties": {key: ({"type": kind, "minimum": 1} if kind == "integer" else
+                                         {"type": kind, "minLength": 1, "maxLength": 64})
+                                   for key, kind in (required | optional).items()}}}}
     for name, (description, required, optional) in TOOLS.items()
 ]
 
 
 def read(name, args, owner):
+    if not isinstance(name, str) or name not in TOOLS:
+        raise db_ops.DataError(422, "Công cụ tra cứu không hợp lệ.")
     _, required, optional = TOOLS[name]
     if not owner or not isinstance(args, dict) or not required.keys() <= args.keys() <= (required | optional).keys():
         raise db_ops.DataError(422, "Tham số tra cứu không hợp lệ.")

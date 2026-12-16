@@ -9,7 +9,11 @@ from .agent_tools import VIETNAM
 _ROOM = r"LAB[0-9]+"
 _DAY = r"(ngày mai|ngày \d{1,2}/\d{1,2}(?:/\d{4})?)"
 _HOUR = r"(\d{1,2}(?:h\d{0,2}|:\d{2}))"
-_SLOT = _DAY + rf"[,]? từ {_HOUR} (?:đến|tới) {_HOUR}"
+_INTERVAL = rf"từ {_HOUR} (?:đến|tới) {_HOUR}"
+_SLOT = _DAY + rf"[,]? {_INTERVAL}"
+_ZONE = r"(?:,? (?:múi giờ )?(?:utc)?\+07:00)?"
+_BOOKING = agent._REQUEST_PREFIX + rf"đặt (?:phòng )?({_ROOM})"
+_UNKNOWN_ROOM = "?"
 
 
 def _slot(day, start, end):
@@ -54,12 +58,32 @@ def _read(name, args, owner):
 
 def handle(request, owner, session):
     text = " ".join(request.strip().rstrip(".!?").lower().split())
-    match = re.fullmatch(agent._REQUEST_PREFIX + rf"đặt (?:phòng )?({_ROOM})", text, re.I)
+    if session and re.fullmatch(agent._REQUEST_PREFIX + r"đặt(?: phòng)?", text):
+        _pending(owner, session, _UNKNOWN_ROOM)
+        return agent.Proposal("clarify", None, {},
+            "Bạn muốn đặt phòng nào, ngày nào và từ mấy giờ đến mấy giờ? "
+            "Ví dụ: Đặt LAB01 ngày mai từ 8h đến 10h.", False)
+    match = re.fullmatch(_BOOKING, text, re.I)
     if session and match:
         _pending(owner, session, match[1].upper())
         return agent.Proposal("clarify", None, {}, "Bạn muốn đặt phòng vào ngày nào và khung giờ nào?", False)
 
     try:
+        # For interactive sessions, explicit booking requests do not depend on
+        # the model's JSON. Full matches prevent inferred IDs or extra actions.
+        if session:
+            match = re.fullmatch(_BOOKING + " " + _SLOT + _ZONE, text, re.I)
+            if match:
+                room, day, start, end = match.groups()
+            else:
+                match = re.fullmatch(_BOOKING + " " + _INTERVAL + " " + _DAY + _ZONE, text, re.I)
+                if match:
+                    room, start, end, day = match.groups()
+            if match:
+                arguments = {"room_id": room.upper(), **_slot(day, start, end)}
+                _pending(owner, session, _UNKNOWN_ROOM)
+                return agent.Proposal("proposed", "create_booking", arguments,
+                    "Vui lòng xác nhận đặt phòng theo khung giờ đã nêu (giờ Việt Nam).")
         if match := re.fullmatch(_SLOT + r" có phòng nào còn trống(?: cho (\d{1,9}) người)?(?: không)?", text):
             return _read("find_available_rooms", {**_slot(*match.groups()[:3]),
                                                  "capacity": int(match[4] or 1)}, owner)
@@ -68,8 +92,9 @@ def handle(request, owner, session):
                          **_slot(*match.groups()[1:])}, owner)
         if session and (match := re.fullmatch(_SLOT, text)):
             room = _pending(owner, session)
-            if room:
+            if room and room != _UNKNOWN_ROOM:
                 arguments = {"room_id": room, **_slot(*match.groups())}
+                _pending(owner, session, _UNKNOWN_ROOM)
                 return agent.Proposal("proposed", "create_booking", arguments, "Xác nhận đặt phòng theo khung giờ đã nêu.")
             return agent.Proposal("clarify", None, {}, "Bạn muốn đặt phòng nào? Vui lòng nêu mã phòng.", False)
     except (ValueError, OverflowError):

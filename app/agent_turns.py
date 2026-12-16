@@ -5,7 +5,7 @@ from datetime import datetime
 from time import time
 
 from . import agent, agent_store, booking_dialog, rag
-from .agent_tools import VIETNAM
+from .agent_tools import VIETNAM, asset_room_plan
 
 
 def _context(owner, session):
@@ -141,9 +141,24 @@ def _route(text, owner, session, state):
         state["awaiting"] = "capacity"
         return _clarify("Bạn muốn xem sức chứa của phòng nào?")
     pending = state.pop("draft", {})
+    choices = state.pop("assets", [])
     awaiting = state.pop("awaiting", None)
     if awaiting == "capacity" and (room := re.fullmatch(r"(?:phong )?(lab\d+)", query)):
         return _read("lookup_room", {"room_id": room[1].upper()}, owner)
+    if results := asset_room_plan(query, lambda name, args: agent_store.read_tool(name, args, owner)):
+        return agent.read_answer(results)
+    if awaiting == "return" and re.fullmatch(r"(?:phiếu (?:mượn )?)?#?\d{1,18}", text):
+        return agent.Proposal("proposed", "return_loan", {"loan_id": query.split()[-1]}, "Xác nhận trả thiết bị.")
+    if session and (match := re.fullmatch(r"(?:(?:toi|minh|em) (?:muon |can )?)?tra "
+                                         r"(?:luot|phieu) muon (?:ma )?(\d{1,18})(?: nhe)?", query)):
+        return agent.Proposal("proposed", "return_loan", {"loan_id": match[1]}, "Xác nhận trả thiết bị.")
+    if (choices or awaiting == "borrow") and (
+            match := re.fullmatch(r"(?:(?:toi |minh )?chon )?(ts\d+)(?: nhe)?", query)):
+        asset = match[1].upper()
+        if not choices or asset in choices:
+            return agent.Proposal("proposed", "create_loan", {"asset_id": asset}, f"Mượn {asset}.")
+        state["assets"] = choices
+        return _clarify("Vui lòng chọn một mã đã gợi ý: " + ", ".join(choices))
     if session and re.fullmatch(agent._REQUEST_PREFIX + "đặt", text):
         text += " phòng"
     # Giữ luồng nhập giờ Việt Nam tường minh của LabDesk, không cần Ollama.
@@ -173,10 +188,21 @@ def _route(text, owner, session, state):
             return agent.Proposal("proposed", "create_booking", args, "Xác nhận đặt phòng theo giờ Việt Nam.")
         return _booking(draft, owner, session, state)
 
+    if re.fullmatch(r"(?:(?:toi|minh|em) (?:muon |can )?|cho (?:toi|minh|em) )?"
+                    r"muon(?: mot)? (?:thiet bi|tai san|may)", query):
+        state["awaiting"] = "borrow"
+        return _clarify("Bạn muốn mượn thiết bị nào? Hãy nêu mã TS hoặc loại máy, ví dụ “Mượn máy chiếu”.")
+    if re.fullmatch(r"(?:(?:toi|minh|em) (?:muon |can )?)?tra (?:thiet bi|tai san|phieu muon)", query):
+        state["awaiting"] = "return"
+        return _clarify("Bạn muốn trả phiếu mượn số mấy? Ví dụ: “Trả phiếu mượn #42”.")
+    if "muon" in query.split() and "hoac" in query.split() and len(set(re.findall(r"\bts\d+\b", query))) > 1:
+        return _clarify("Bạn chọn một thiết bị và gửi lại yêu cầu mượn kèm mã TS nhé.")
+
     # Khi người dùng chỉ biết loại máy, đưa lựa chọn thật thay vì để
     # mô hình tự chọn mã để mượn. Đây chỉ là một lượt đọc.
-    query = rag.normalize(text)
-    if session and not re.search(r"\bts\d+\b", query) and re.search(
+    if awaiting == "borrow" and re.fullmatch(r"(?:laptop|may chieu|may do|kinh hien vi)(?: (?:o |tai )?lab\d+)?", query):
+        query = "muon " + query
+    if session and not re.search(r"\b(?:ts\d+|khong|dung|chua|neu|huy)\b", query) and re.search(
         r"\bmuon (?:mot (?:chiec |cai )?)?(?:laptop|may chieu|may do|kinh hien vi)\b", query
     ):
         categories = [name for name in ("Laptop", "May chieu", "May do", "Kinh hien vi")
@@ -190,8 +216,8 @@ def _route(text, owner, session, state):
             choices = result.arguments["results"][:5]
             if choices:
                 options = "\n".join(f"{row['asset_id']} · {row['room_id']}" for row in choices)
-                return agent.Proposal("clarify", None, {}, "Bạn muốn mượn máy nào? "
-                    "Hãy gửi yêu cầu mượn kèm mã thiết bị:\n" + options, False)
+                state["assets"] = [row["asset_id"] for row in choices]
+                return _clarify("Bạn muốn mượn máy nào? Hãy chọn một mã thiết bị:\n" + options)
             return result
 
     if match := re.fullmatch(r"(?:tìm )?(?:thiết bị|tài sản) (?:nào )?có thể mượn(?: (?:ở|tại) (lab[0-9]+))?", text):

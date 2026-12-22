@@ -24,7 +24,7 @@ Các KPI định lượng phía trên chưa có kết quả đo; cần bổ sung
 | Xử lý ngoại lệ và từ chối ngày không hợp lệ | Đạt; ngày không hợp lệ trả HTTP 422 |
 
 - `tests/test_tv2_reminders.py`: 5/5 test đạt.
-- Toàn bộ dự án: 56/56 test đạt.
+- Kiểm thử cục bộ ngày 21/12/2026: 105/105 test Python đạt trên SQLite tạm (chế độ offline, thư mục tạm riêng); 13/13 ca giao diện trợ lý bằng Node.js.
 - Test sử dụng CSDL tạm; không thay đổi dữ liệu demo.
 - Đây là bằng chứng kiểm thử chức năng, không phải kết quả benchmark hiệu năng.
 - Chưa xác nhận gửi email/SMS thực tế hoặc vận hành Task Scheduler trên môi trường triển khai.

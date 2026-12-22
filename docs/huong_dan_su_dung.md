@@ -54,7 +54,7 @@ Phiếu mượn do trợ lý tạo có hạn trả sau 7 ngày kể từ ngày x
 
 ## Nhắc trả và ngoại lệ
 
-Phần này dùng tài khoản `specialist` hoặc `admin`. Chọn **Tạo nhắc trả**, xem danh sách chờ gửi và xử lý các ngoại lệ. **Nhật ký nghiệp vụ** hiển thị các sự kiện máy chủ đã ghi. Việc gửi email hoặc SMS cần một dịch vụ riêng.
+Phần này dùng tài khoản `specialist` hoặc `admin`. Chọn **Tạo nhắc trả** để kiểm tra các phiếu chưa trả có hạn trước hôm nay (giờ Việt Nam). Kết quả hiện ngay dưới nút kèm giờ kiểm tra. Nếu phiếu đã có nhắc, chạy lại không tạo thêm. Bấm **Xem nhắc chờ gửi** để mở danh sách, tách biệt với hàng đợi ngoại lệ. **Nhật ký nghiệp vụ** hiển thị các sự kiện máy chủ đã ghi. Việc gửi email hoặc SMS cần một dịch vụ riêng.
 
 ![Hàng đợi nhắc trả và ngoại lệ](anh-giao-dien/ngoai-le.png)
 

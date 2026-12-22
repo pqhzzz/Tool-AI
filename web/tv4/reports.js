@@ -25,7 +25,7 @@ function runReminders() {
     !state.reviewed.includes(loan.id) && !state.reminders.includes(loan.id));
   state.reminders.push(...due.map((loan) => loan.id));
   const saved = saveState();
-  showMessage("#queue-status", `Đã ghi ${due.length} lượt nhắc mô phỏng. Không gửi thông báo ra ngoài.${saved ? "" : " Kết quả chỉ giữ đến khi tải lại."}`);
+  showMessage("#reminder-result", `Đã ghi ${due.length} lượt nhắc mô phỏng. Không gửi thông báo ra ngoài.${saved ? "" : " Kết quả chỉ giữ đến khi tải lại."}`);
 }
 
 function minutes(time) {

@@ -52,9 +52,14 @@ async function loadApiQueue() {
     $("#exceptions").replaceChildren(...(rows.length ? rows : [emptyRow("Không có ca ngoại lệ ở trạng thái này.", 6)]));
     const pending = reminders.map((item) => tableRow([item.loan_id, item.asset_id, optionalDate(item.due)]));
     $("#pending-reminder-rows").replaceChildren(...(pending.length ? pending : [emptyRow("Không có nhắc trả chờ gửi.", 3)]));
+    $("#view-pending").textContent = `Xem nhắc chờ gửi (${pending.length === 200 ? "200+" : pending.length})`;
+    $("#view-pending").disabled = false;
+    showMessage("#queue-status", "");
     return true;
   } catch (error) {
-    if (request !== exceptionRequest) return false;
+    if (request !== exceptionRequest) return;
+    $("#view-pending").textContent = "Xem nhắc chờ gửi";
+    $("#view-pending").disabled = true;
     $("#exceptions").replaceChildren(emptyRow("Chưa tải được ngoại lệ.", 6));
     $("#pending-reminder-rows").replaceChildren(emptyRow("Chưa tải được nhắc trả.", 3));
     showMessage("#queue-status", error.message, true);
@@ -62,21 +67,32 @@ async function loadApiQueue() {
   }
 }
 
+function reminderSummary({ overdue_loans: total, reminders_created: created, exceptions_created: exceptions }) {
+  if (!total) return "Không có phiếu chưa trả nào quá hạn.";
+  if (!created && !exceptions) return `Cả ${total} phiếu quá hạn đã có nhắc. Không tạo trùng.`;
+  return `Đã tạo ${created} nhắc trả và ${exceptions} ngoại lệ mới trên ${total} phiếu quá hạn.`;
+}
+
 async function runApiReminders() {
   const button = $("#run-reminders");
   if (button.disabled) return;
   button.disabled = true;
+  button.textContent = "Đang kiểm tra…";
+  showMessage("#reminder-result", "Đang kiểm tra các phiếu quá hạn…");
   try {
     const result = await apiRequest("/api/reminders/run", { body: { as_of: labStamp().date } });
-    const refreshed = await loadApiQueue();
-    showMessage("#queue-status",
-      (result.overdue_loans === 0 ? "Không có phiếu chưa trả nào quá hạn." :
-        `Có ${result.overdue_loans} phiếu quá hạn. Tạo mới ${result.reminders_created} nhắc chờ gửi và ${result.exceptions_created} ngoại lệ; không tạo lại mục đã có.`) +
-      (refreshed ? "" : " Chưa tải lại được hàng đợi."));
+    const time = new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    const summary = `${time} · ${reminderSummary(result)}`;
+    showMessage("#reminder-result", summary);
+    if (await loadApiQueue() === false) {
+      showMessage("#reminder-result", summary + " Chưa tải lại được danh sách. Hãy thử lại.", true);
+    }
   } catch (error) {
-    showMessage("#queue-status", error.message, true);
+    showMessage("#reminder-result", "Chưa xác nhận được kết quả. " + error.message, true);
   } finally {
     button.disabled = false;
+    button.textContent = "Tạo nhắc trả";
+    if (!$("#ngoai-le").hidden) $("#reminder-result").scrollIntoView({ block: "nearest" });
   }
 }
 
@@ -157,6 +173,12 @@ function setupApiOperations() {
   $("#pending-reminder-panel").hidden = false;
   $("#audit-panel").hidden = false;
   $("#run-reminders").textContent = "Tạo nhắc trả";
+  $("#view-pending").hidden = false;
+  $("#view-pending").addEventListener("click", () => {
+    const title = $("#pending-reminder-title");
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: "start" });
+  });
   const loanForm = $("#loan-form");
   const { borrowed, due } = loanForm.elements;
   borrowed.value = borrowed.max = due.min = labStamp().date;

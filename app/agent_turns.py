@@ -135,6 +135,13 @@ def handle(request, owner, session):
         return agent.Proposal("answered", None, {}, "Đã xóa ngữ cảnh trò chuyện. Lịch đã đặt không thay đổi.", False)
 
     text = " ".join(request.strip().rstrip(".!?").lower().split())
+    query = rag.normalize(text)
+    plans, draft = state.get("plans", []), state.get("draft", {})
+    if comparison := room_plans.compare(query, draft, plans):
+        status, explanation = comparison
+        details = {"tool": "find_available_rooms", "options": plans,
+                   "sources": ["Các phương án vừa tra · kiểm tra lại khi chọn"]} if plans else {}
+        return agent.Proposal(status, None, details, explanation, False)
     history = state.get("history", [])
     result = _route(text, owner, session, state)
     if result is None:
@@ -156,6 +163,21 @@ def _route(text, owner, session, state):
             return _read("lookup_room", {"room_id": rooms.pop()}, owner)
         state["awaiting"] = "capacity"
         return _clarify("Bạn muốn xem sức chứa của phòng nào?")
+    resize = re.fullmatch(r"(?:neu )?(?:so nguoi |nhom )?(tang len|giam con|doi thanh|tang them|them|giam di|bot|con) "
+                          r"(\d{1,4}) (?:nguoi|sinh vien|ban)(?: thi sao| nhe)?", query)
+    if resize:
+        draft = state.get("draft", {})
+        if not draft:
+            return _clarify("Bạn muốn tìm phòng vào ngày nào, từ mấy giờ đến mấy giờ và cho bao nhiêu người?")
+        count = int(resize[2])
+        if resize[1] in ("tang them", "them", "giam di", "bot"):
+            if "capacity" not in draft:
+                return _clarify("Sau khi thay đổi, nhóm có tổng cộng bao nhiêu người?")
+            count = draft["capacity"] + (count if resize[1] in ("them", "tang them") else -count)
+        if not 1 <= count <= 9999:
+            return _clarify("Số người cần là số dương và không vượt quá 9999.")
+        state.pop("plans", None)
+        return _booking({**draft, "intent": "search", "capacity": count}, owner, session, state)
     plans = state.pop("plans", [])
     if plans and re.fullmatch(r"(?:chon )?\d{1,2}", query):
         query = "phuong an " + query.split()[-1]

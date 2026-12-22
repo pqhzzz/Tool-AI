@@ -1,0 +1,96 @@
+"""Kiểm tra quyết định của trợ lý trên SQLite tạm, không gọi mô hình thật."""
+from datetime import datetime, timedelta
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import agent_store, config, db, db_ops
+from app.agent_tools import VIETNAM
+from app.main import app
+
+
+@pytest.fixture
+def ask(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "plan.db"))
+    monkeypatch.setattr(config, "LLM_MODE", "offline")
+    agent_store.initialize()
+    tokens = {user: agent_store.provision(user) for user in ("A", "B")}
+    with db.connection(write=True) as conn:
+        conn.execute("UPDATE users SET role=? WHERE user_id=?", ("specialist", "B"))
+    with TestClient(app) as client:
+        session = str(uuid4())
+
+        def send(text, user="A", status=200):
+            result = client.post("/api/agent/propose", headers={"Authorization": "Bearer " + tokens[user]},
+                                 json={"session_id": session, "request": text})
+            assert result.status_code == status, result.text
+            return result.json()
+
+        yield send
+
+
+def test_explain_room_choice_recheck_and_confirm(ask):
+    db_ops.create_booking("LAB02", "2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00", "B")
+    question = "Gợi ý phòng cho 40 người ngày 01/04/2032 từ 8h đến 10h"
+    result = ask(question)
+    assert result["status"] == "answered" and "token" not in result
+    assert result["arguments"]["options"][0]["room_id"] == "LAB03"
+    assert "dư 5 chỗ" in result["reason"]
+    assert "token" not in ask("Chọn phương án 1", "B")
+    db_ops.create_booking("LAB03", "2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00", "B")
+    changed = ask("Chọn phương án 1")
+    assert "đã có lịch" in changed["reason"] and "token" not in changed
+    assert any(p["room_id"] == "LAB03" and p["start"] == "10:00" for p in changed["arguments"]["options"])
+    proposal = ask("Chọn phương án 1")
+    assert proposal["status"] == "proposed" and proposal["arguments"]["room_id"] == "LAB04"
+    assert db_ops.list_bookings(owner="A") == []
+
+
+def test_equipment_filter_and_time(ask):
+    with db.connection(write=True) as conn:
+        conn.execute("UPDATE assets SET status=? WHERE category=? AND id<>?", ("maintenance", "May chieu", "TS0004"))
+    result = ask("Gợi ý phòng có máy chiếu cho 40 người ngày 1/4/2032 từ 8h đến 10h")
+    choices = result["arguments"]["options"]
+    assert [(p["room_id"], p["start"]) for p in choices] == [("LAB04", "08:00")]
+    db_ops.create_loan("TS0004", "B", "2020-01-01", "2020-01-08")
+    assert "token" not in ask("1")
+
+
+def test_explain_compare_and_resize_without_booking(ask):
+    initial = ask("Gợi ý phòng cho 40 người có máy chiếu ngày 01/04/2032 từ 8h đến 10h")
+    for q in ("Vì sao chọn phương án 1?", "So sánh hai phương án", "So sánh phương án 1 và 3"):
+        reply = ask(q)
+        assert reply["status"] == "answered" and "token" not in reply
+        assert "LAB02" in reply["reason"] and "40" in reply["reason"]
+        assert initial["arguments"]["options"] == reply["arguments"]["options"]
+    assert "LAB02" not in ask("Vì sao chọn phương án 1?", "B")["reason"]
+    assert ask("Vì sao chọn phương án 9?")["status"] == "clarify"
+    bigger = ask("Nếu tăng lên 55 người thì sao?")
+    assert bigger["arguments"]["options"][0]["room_id"] == "LAB05"
+    assert "01/04/2032" in bigger["reason"] and "08:00" in bigger["reason"]
+    assert "thiết bị" in bigger["reason"].lower() and "token" not in bigger
+    smaller = ask("Giảm đi 10 người")
+    assert smaller["arguments"]["options"][0]["room_id"] == "LAB03"
+    assert ask("Làm lại")["status"] == "answered"
+    assert ask("So sánh các phương án")["status"] == "clarify"
+    assert not db_ops.list_bookings(owner="A")
+
+
+def test_no_feasible_plan(ask):
+    result = ask("Gợi ý phòng cho 90 người ngày mai 9h-11h")
+    assert "token" not in result and not result["arguments"].get("options")
+    assert "70 chỗ" in result["reason"]
+    assert "nhóm" in result["reason"] and "LAB" in result["reason"]
+
+
+def test_all_rooms_busy_keep_duration(ask):
+    for room in db_ops.list_rooms():
+        db_ops.create_booking(room["room_id"], "2032-04-01T08:00+07:00", "2032-04-01T11:15+07:00", "B")
+    suggestion = ask("Tìm phòng cho 40 người ngày 1/4/2032 9h-10h30")
+    assert "11:15–12:45" in suggestion["reason"] and "token" not in suggestion
+    chosen = ask("Chọn phương án 1")
+    assert chosen["arguments"]["start"] == "2032-04-01T11:15:00+07:00"
+    assert not db_ops.list_bookings(owner="A")
+    agent_store.confirm("A", chosen["token"])
+    assert len(db_ops.list_bookings(owner="A")) == 1

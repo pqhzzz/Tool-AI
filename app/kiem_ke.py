@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, StringConstraints
 
 from . import db, db_ops
-from .auth import current_owner
+from .auth import current_owner, current_staff
 
 router = APIRouter(tags=["Kiểm kê tài sản"])
 
@@ -40,6 +40,8 @@ def require_session_access(session_id, owner, *, write=False):
 
     if write and row["created_by"] is None:
         raise db_ops.DataError(403, "Phiên kiểm kê không thuộc người dùng này.")
+    if row["created_by"] is None:
+        current_staff(owner)
 
 
 @router.get("/api/inventory")

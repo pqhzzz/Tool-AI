@@ -19,6 +19,7 @@ Quản lý tài sản QR, kiểm kê chênh lệch, đặt phòng chống trùng
 Điền theo phân công thật; có thể kiêm nhiệm theo sổ tay.
 
 ## Chạy trên Windows PowerShell (Python 3.12 đề xuất)
+Nếu đã có CSDL, chạy `python -c "from app.agent_store import initialize; initialize()"` bằng môi trường dự án trước khi khởi động lại để thêm cột lưu kết quả kiểm kê mà không nạp lại CSV.
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt

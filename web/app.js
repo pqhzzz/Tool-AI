@@ -153,6 +153,7 @@ renderReport();
 if (liveMode) {
   setupApiMode();
   setupApiOperations();
+  setupLoanQr();
   configureApiAssistant();
   appendMessage("Trợ lý", "Bạn muốn tra cứu danh mục hay gửi yêu cầu đặt phòng, mượn hoặc trả thiết bị?");
 } else {

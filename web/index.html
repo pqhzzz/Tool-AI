@@ -13,6 +13,7 @@
   <script src="tv4/booking.js" defer></script>
   <script src="tv4/inventory.js" defer></script>
   <script src="tv4/qr.js" defer></script>
+  <script src="tv4/loan-qr.js" defer></script>
   <script src="tv4/reports.js" defer></script>
   <script src="tv4/assistant.js" defer></script>
   <script src="tv4/inventory-api.js" defer></script>
@@ -169,7 +170,7 @@
       <section id="tai-san" aria-labelledby="assets-title" hidden>
         <header class="page-heading"><h1 id="assets-title">Tài sản và kiểm kê</h1><p>Tra cứu thiết bị, xem tem QR và đối chiếu tài sản theo phòng.</p></header>
         <section class="panel" aria-labelledby="assets-list-title">
-          <div class="panel-heading"><h2 id="assets-list-title">Danh mục tài sản</h2></div>
+          <div class="panel-heading"><h2 id="assets-list-title">Danh mục tài sản</h2><button data-loan-qr class="primary" hidden>Mượn / trả bằng QR</button></div>
           <div class="filters">
             <label>Tìm tài sản <input id="asset-search" type="search" placeholder="Mã hoặc tên thiết bị"></label>
             <label>Phòng <select id="asset-room"></select></label>
@@ -205,7 +206,7 @@
           <div class="padded" id="inventory-history-actions" hidden><button id="inventory-history-more" type="button">Tải thêm</button></div>
         </section>
         <section id="my-loans" class="panel padded" aria-labelledby="loans-title" hidden>
-          <h2 id="loans-title">Phiếu mượn của tôi</h2>
+          <div class="loan-actions"><h2 id="loans-title">Phiếu mượn của tôi</h2><button data-loan-qr hidden>Quét QR mượn / trả</button></div>
           <form id="loan-form" class="filters">
             <label>Mã tài sản <input name="asset_id" placeholder="TS0004" required maxlength="32"></label>
             <label>Ngày mượn <input name="borrowed" type="date" required></label>
@@ -276,6 +277,25 @@
       </section>
     </div>
   </main>
+  <dialog id="loan-qr" aria-labelledby="scan-title">
+    <form method="dialog" class="dialog-heading"><h2 id="scan-title">Mượn / trả bằng QR</h2><button class="dialog-close" aria-label="Đóng">×</button></form>
+    <div class="padded">
+      <form id="scan-source">
+        <p>Quét tem tài sản để xem thiết bị và phiếu mượn của bạn trước khi xác nhận.</p>
+        <div class="field-pair"><button type="button" class="primary" id="scan-camera">Mở camera</button><button type="button" id="scan-photo">Chọn ảnh QR</button></div>
+        <input id="scan-file" type="file" accept="image/*" hidden>
+        <div hidden><video id="scan-video" playsinline muted></video><button type="button" id="scan-stop">Dừng camera</button></div>
+        <label>Hoặc nhập mã trên tem<input name="code" placeholder="Ví dụ: TS0004" maxlength="32" required autocomplete="off"></label>
+        <button>Tra cứu mã</button>
+      </form>
+      <form id="scan-review" hidden>
+        <div class="booking-suggestions"><strong id="scan-asset"></strong><p id="scan-info"></p></div>
+        <label>Hạn trả<input name="due" type="date" required></label>
+        <div class="loan-actions"><button type="button" id="scan-again">Quét lại</button><button class="primary" id="scan-confirm"></button></div>
+      </form>
+      <p id="scan-status" class="message" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="qr-dialog" aria-labelledby="qr-title">
     <form method="dialog" class="dialog-heading">
       <h2 id="qr-title" tabindex="-1">Tem tài sản</h2>
@@ -293,7 +313,7 @@
         </dl>
       </div>
     </div>
-    <div class="dialog-footer"><button id="print-qr" class="primary" type="button">In tem QR</button></div>
+    <div class="dialog-footer loan-actions"><button id="scan-preview" hidden>Mượn / trả thiết bị</button><button id="print-qr" class="primary" type="button">In tem QR</button></div>
   </dialog>
   <dialog id="return-receipt" aria-labelledby="return-receipt-title">
     <form method="dialog" class="dialog-heading">

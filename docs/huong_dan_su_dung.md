@@ -28,6 +28,8 @@ Mở **Đặt phòng** để xem lịch bận chung theo ngày hoặc tuần, th
 4. Bấm **Lưu kết quả kiểm kê** để hoàn tất phiên trên máy chủ. Chọn **Phiên kiểm kê mới** khi muốn đổi lượt. Bảng lịch sử hiển thị các phiên đã hoàn tất của tài khoản, kể cả sau khi tải lại trang và kết nối lại. Bấm **Tải thêm** để xem các phiên cũ hơn.
 5. Trong **Phiếu mượn của tôi**, nhập mã tài sản, ngày mượn và hạn trả để tạo phiếu. Đây là phiếu nhận thiết bị, không phải đặt trước: ngày mượn không được sau hôm nay (giờ Việt Nam) và hạn trả không được trước ngày mượn. Chọn **Trả thiết bị** để ghi nhận và mở phiếu trả. Bạn có thể **Xem phiếu trả** và **In phiếu trả** từ lượt mượn đã hoàn tất.
 
+**Mượn / trả bằng QR**: chọn nút cạnh **Danh mục tài sản**, mở camera, chọn ảnh QR hoặc nhập mã trên tem. Bạn cũng có thể chọn **Xem QR → Mượn / trả thiết bị**. Kiểm tra mã và phòng. Nếu thiết bị sẵn sàng, chỉnh hạn trả (mặc định 7 ngày) rồi bấm **Xác nhận mượn**. Quét lại tem khi trả, đối chiếu số phiếu, bấm **Xác nhận trả** để xem hoặc in biên nhận. Quét, đóng hoặc quét lại không tạo giao dịch. Khi mất kết nối, kiểm tra **Phiếu mượn của tôi** trước khi thử lại.
+
 Nếu camera chưa mở được, dùng **Chọn ảnh QR** hoặc nhập mã. Nếu mất kết nối sau khi gửi một phần phiên kiểm kê, bấm **Đối chiếu** lại để gửi tiếp phần còn thiếu.
 
 ![Danh mục tài sản và kiểm kê](anh-giao-dien/tai-san.png)

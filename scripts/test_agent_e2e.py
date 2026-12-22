@@ -1,7 +1,7 @@
 """Chạy: python -m pytest -q scripts/test_agent_e2e.py (SQLite tạm, Ollama giả lập)."""
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, datetime, timedelta
 from threading import Barrier
 from unittest.mock import patch
 from uuid import uuid4
@@ -92,7 +92,8 @@ def test_agent_confirmation_races_direct_backend_write(api, action):
     else:
         args = {"asset_id": "TS0004"}
         chat.return_value = model(action, args)
-        path, body = "/api/loans", {**args, "borrowed": "2027-12-08", "due": "2027-12-15"}
+        today = datetime.now(agent_store.agent_tools.VIETNAM).date()
+        path, body = "/api/loans", {**args, "borrowed": today.isoformat(), "due": (today + timedelta(days=7)).isoformat()}
         token = propose("Mượn TS0004").json()["token"]
 
     def race(operation):

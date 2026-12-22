@@ -74,3 +74,29 @@ def test_borrow_by_category_offers_available_ids_without_writing(client):
     assert result["status"] == "clarify" and "token" not in result
     assert "TS0004 · LAB04" in result["reason"]
     assert client.get("/api/loans", headers=headers).json() == []
+
+
+def test_loan_dates_and_direct_audit(client):
+    from unittest.mock import patch
+    from app import audit_ops
+
+    client.headers["Authorization"] = "Bearer " + agent_store.provision("qa")
+    today = datetime.now(timezone(timedelta(hours=7))).date()
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    body = {"asset_id": "TS0004", "borrowed": tomorrow, "due": tomorrow}
+    assert client.post("/api/loans", json=body).status_code == 422
+    body["borrowed"] = today.isoformat()
+    loan = client.post("/api/loans", json=body).json()["loan_id"]
+    path = f"/api/loans/{loan}/return"
+    with db.connection(write=True) as conn:
+        conn.execute("UPDATE loans SET borrowed=? WHERE id=?", (tomorrow, loan))
+    assert client.post(path).status_code == 409
+    with db.connection(write=True) as conn:
+        conn.execute("UPDATE loans SET borrowed=? WHERE id=?", (body["borrowed"], loan))
+
+    with patch.object(audit_ops, "append_audit_log_conn", side_effect=db_ops.DataError(503, "Audit unavailable")):
+        assert client.post(path).status_code == 503
+    assert client.post(path).status_code == 200
+    assert client.post(path).status_code == 409
+    events = audit_ops.list_audit_log(actor_id="qa", entity_type="loan", entity_id=str(loan))
+    assert [e["action"] for e in events] == ["loan.returned", "loan.created"]

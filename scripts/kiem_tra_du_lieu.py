@@ -241,7 +241,7 @@ def check_agent_writes(expected):
                              "create_booking", {"room_id": "LAB01", "start": start, "end": end})
     expected["bookings"].add((booking, "LAB01", utc(start), utc(end), "DATA-QA"))
     asset = db_ops.list_assets(status="available", borrowable=True, limit=1)[0]["asset_id"]
-    borrowed = datetime(2040, 1, 1, 9, tzinfo=agent_store.agent_tools.VIETNAM)
+    borrowed = datetime.now(agent_store.agent_tools.VIETNAM)
     with patch("app.agent_store.datetime", wraps=datetime) as clock:
         clock.now.return_value = borrowed
         loan = confirm_action(expected, f"Cho tôi mượn thiết bị {asset}.", "create_loan", {"asset_id": asset})

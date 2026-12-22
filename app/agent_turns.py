@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from time import time
 
-from . import agent, agent_store, booking_dialog, rag
+from . import agent, agent_store, booking_dialog, rag, room_plans
 from .agent_tools import VIETNAM, asset_room_plan
 
 
@@ -66,34 +66,50 @@ def _booking(draft, owner, session, state):
     slot = booking_dialog.interval(draft)
     if draft["intent"] == "unspecified":
         return _clarify("Bạn muốn kiểm tra lịch hay đặt phòng? Ví dụ: “Đặt LAB01”.")
-    if draft["intent"] == "book" and datetime.fromisoformat(slot["start"]) <= datetime.now(VIETNAM):
+    now = datetime.now(VIETNAM)
+    past = datetime.fromisoformat(slot["start"]) <= now
+    if past and (draft["intent"] == "book" or draft.get("equipment")):
         draft.pop("date")
         return _clarify("Giờ bắt đầu đã qua. Bạn muốn chuyển sang ngày nào?")
     minimum = draft.get("capacity", 1)
     problem = ""
+    searching = draft["intent"] == "search"
+    equipped = room_plans.equipped_rooms(draft.get("equipment"))
     if room:
         args = {"room_id": room, **slot}
         check = _read("check_room_availability", args, owner)
-        if draft["intent"] == "search":
-            return check
         info = check.arguments["results"]
         if info["capacity"] < minimum:
             problem = f"{room} chỉ có {info['capacity']} chỗ."
+        elif equipped is not None and room not in equipped:
+            problem = f"{room} chưa có đủ thiết bị sẵn sàng."
         elif not info["available"]:
             problem = f"{room} đã có lịch."
+        elif searching:
+            return check
         else:
             state.pop("draft")
             return agent.Proposal("proposed", "create_booking", args, "Xác nhận đặt phòng theo giờ Việt Nam.")
         draft.pop("room_id")
     result = _read("find_available_rooms", {**slot, "capacity": minimum}, owner)
-    if not session and draft["intent"] == "search":
-        return result
-    if not result.arguments["results"]:
-        return _clarify(f"{problem} Không có phòng phù hợp. Bạn muốn đổi ngày hoặc giờ nào?".strip())
-    draft["offered"] = True
-    if draft["intent"] == "search":
-        return result
-    return _clarify(f"{problem}\n{result.reason}".strip())
+    available = result.arguments["results"]
+    if equipped is not None:
+        available = [r for r in available if r["room_id"] in equipped]
+    response = check if room and searching else result
+    if past:
+        return response
+    options, explanation = room_plans.rank(slot, minimum, room, available, now, equipped)
+    if options and session:
+        draft["offered"] = True
+        state["plans"] = options
+        explanation += "\nChọn số phương án hoặc gửi mã phòng cho giờ ban đầu."
+    details = {**response.arguments, "options": options, "sources": ["Lịch đặt phòng", "Sức chứa phòng"]}
+    if equipped is not None:
+        details["sources"].append("Thiết bị sẵn sàng: " + ", ".join(draft["equipment"]))
+        if response is result:
+            details["results"] = available
+    return agent.Proposal("answered" if searching else "clarify", None, details,
+                          f"{problem}\n{explanation}".strip(), False)
 
 
 def remember(owner, session, request, summary, state=None):
@@ -140,6 +156,17 @@ def _route(text, owner, session, state):
             return _read("lookup_room", {"room_id": rooms.pop()}, owner)
         state["awaiting"] = "capacity"
         return _clarify("Bạn muốn xem sức chứa của phòng nào?")
+    plans = state.pop("plans", [])
+    if plans and re.fullmatch(r"(?:chon )?\d{1,2}", query):
+        query = "phuong an " + query.split()[-1]
+    if pick := re.fullmatch(r"(?:toi |minh )?(?:chon |lay )?(?:phuong an|lua chon) (?:so )?(\d{1,2})", query):
+        number = int(pick[1])
+        if not 1 <= number <= len(plans):
+            state["plans"] = plans
+            return _clarify("Phương án không có hoặc đã hết hạn. Hãy kiểm tra lại danh sách phòng.")
+        choice = plans[number - 1]
+        draft = {**state["draft"], "intent": "book", **{k: choice[k] for k in ("room_id", "start", "end")}}
+        return _booking(draft, owner, session, state)
     pending = state.pop("draft", {})
     choices = state.pop("assets", [])
     awaiting = state.pop("awaiting", None)
@@ -169,7 +196,10 @@ def _route(text, owner, session, state):
         pending = {}
     try:
         draft = booking_dialog.parse(text, pending, datetime.now(VIETNAM).date())
-    except (ValueError, OverflowError):
+    except (ValueError, OverflowError) as error:
+        if str(error) == "equipment":
+            return _clarify("Mình lọc theo loại thiết bị đang sẵn sàng: máy chiếu, laptop, máy đo hoặc kính hiển vi. "
+                            "Chưa hỗ trợ lọc theo số lượng. Bạn cần loại nào?")
         if pending:
             state["draft"] = pending
         return _clarify("Bạn kiểm tra lại ngày, mã phòng và khoảng giờ nhé. Ví dụ: ngày mai 8h–10h.")
@@ -182,10 +212,6 @@ def _route(text, owner, session, state):
             draft["intent"] = intent
             if intent == "book" and all(k in draft for k in ("room_id", "date", "start", "end")):
                 draft["intent"] = "unspecified"
-        if (zoned and draft["intent"] == "book" and "capacity" not in draft
-                and all(k in draft for k in ("room_id", "date", "start", "end"))):
-            args = {"room_id": draft["room_id"], **booking_dialog.interval(draft)}
-            return agent.Proposal("proposed", "create_booking", args, "Xác nhận đặt phòng theo giờ Việt Nam.")
         return _booking(draft, owner, session, state)
 
     if re.fullmatch(r"(?:(?:toi|minh|em) (?:muon |can )?|cho (?:toi|minh|em) )?"

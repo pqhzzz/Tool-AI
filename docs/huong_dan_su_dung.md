@@ -38,6 +38,14 @@ Nếu camera chưa mở được, dùng **Chọn ảnh QR** hoặc nhập mã. N
 
 Ở chế độ mặc định **Tự nhận biết yêu cầu**, có thể hỏi “TS0004 đang ở phòng nào?” hoặc yêu cầu “Bạn cho mình mượn chiếc máy có mã TS0004 nhé”. Tra cứu đọc danh mục SQLite; yêu cầu mượn cần một mã thiết bị rõ ràng. Chọn **Chỉ tra cứu** nếu không muốn lập đề xuất.
 
+Trong chế độ **Tự nhận biết yêu cầu**, thử các câu sau:
+
+- **Gợi ý phòng cho 40 người có máy chiếu ngày mai từ 8h đến 10h.** Trợ lý ưu tiên đúng giờ và ít chỗ dư. Nếu phòng bận, có thể chọn phòng khác hoặc đổi giờ trong ngày (08:00–18:00). Bấm phương án hoặc gửi “Chọn phương án 2” để kiểm tra lại. Thiết bị chỉ được kiểm tra tại lúc hỏi, không tự động giữ kèm phòng.
+- Sau khi có danh sách, hỏi **“So sánh phương án 1 và 2”**, **“Vì sao chọn phương án 1?”** hoặc **“Nếu tăng lên 55 người thì sao?”**. Trợ lý giữ ngày, giờ và loại thiết bị khi tính lại. Nếu một phòng không đủ chỗ, trợ lý tìm cặp phòng trống cùng giờ để chia nhóm, không tự đặt cả hai.
+- **Tôi nên trả thiết bị nào trước?** Xem tối đa ba phiếu của bạn theo hạn trả, kể cả phiếu quá hạn. Có thể dùng QR khi bàn giao.
+- **Tuần này phòng nào được sử dụng nhiều nhất?** Chuyên viên và quản trị viên có thể so sánh số phút đã đặt trong khung 08:00–18:00 theo ngày, tuần hoặc tháng. Đây không phải số phút có người thực sự trong phòng.
+- **Đề xuất điều chuyển thiết bị sang LAB03 ngày 08/12/2026.** Với quyền xem báo cáo, so sánh số lượt mượn trên mỗi máy cùng loại trong 30 ngày kết thúc vào ngày chọn. Bỏ “sang LAB03” để so sánh toàn bộ phòng. Trợ lý không tự điều chuyển.
+
 Kiểm tra chi tiết thẻ rồi bấm **Xác nhận** hoặc **Hủy**. Với Ollama ngoại tuyến, tra cứu danh mục vẫn hoạt động. Để gửi thao tác trong lúc trợ lý ngoại tuyến, dùng trực tiếp màn hình đặt phòng hoặc mượn/trả.
 
 Phiếu mượn do trợ lý tạo có hạn trả sau 7 ngày kể từ ngày xác nhận. Nếu cần hạn khác, tạo phiếu từ **Phiếu mượn của tôi** và nhập hạn trả.

@@ -111,6 +111,15 @@ def test_usage_and_transfer_evidence(ask):
     assert moves and all("đến LAB03" in line for line in moves)
 
 
+def test_model_only_classifies_never_authorizes(ask, monkeypatch):
+    from app import llm
+    monkeypatch.setattr(llm, "co_ollama", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **kw: {"message": {"content": '{"intent":"rooms"}'}})
+    ask("Tư vấn nơi kín chỗ nhất tuần này", status=403)
+    monkeypatch.setattr(llm, "chat", lambda *a, **kw: {"message": {"content": '{"intent":"rooms","action":"create_booking"}'}})
+    assert ask("Tư vấn nơi kín chỗ nhất tuần này", "B")["status"] == "clarify"
+
+
 def test_all_rooms_busy_keep_duration(ask):
     for room in db_ops.list_rooms():
         db_ops.create_booking(room["room_id"], "2032-04-01T08:00+07:00", "2032-04-01T11:15+07:00", "B")

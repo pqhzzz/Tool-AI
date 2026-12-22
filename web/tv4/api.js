@@ -113,6 +113,9 @@ async function connectApi(event) {
       apiRequest("/api/auth/me", { token }), apiRequest("/api/bookings", { token }),
     ]);
     apiToken = token;
+    for (const example of document.querySelectorAll("#assistant-examples [data-staff]")) {
+      example.hidden = !["specialist", "admin"].includes(profile.role);
+    }
     $("#workspace-user").textContent = profile.username;
     $("#workspace-role").textContent = { admin: "Quản trị viên", specialist: "Chuyên viên tài sản", member: "Thành viên" }[profile.role];
     $("#workspace-profile").hidden = false;

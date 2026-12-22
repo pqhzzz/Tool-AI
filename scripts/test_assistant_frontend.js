@@ -10,6 +10,7 @@ function node(tag, textContent, className) {
   return {
     tag, textContent, className, children: [], attributes: {}, disabled: false,
     append(...items) { this.children.push(...items); },
+    remove() { this.removed = true; },
     focus() {},
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -34,6 +35,7 @@ function setup({ refresh = true, mode = "action" } = {}) {
   const responses = [];
   const refreshed = [];
   const context = vm.createContext({
+    crypto: require("node:crypto").webcrypto,
     $: (selector) => ({
       "#assistant-form": form, "#assistant-progress": progress, "#assistant-thread": thread,
       "#assistant-intent": { value: mode }, "#assistant-message": input,
@@ -84,6 +86,20 @@ test("chế độ tự nhận biết giữ mã phòng và mã máy trong hội t
   await ui.send("TS0004 ở phòng nào và phòng đó có bao nhiêu chỗ?");
   assert.equal(ui.calls.length, 5);
   assert.ok(ui.calls.every(({ path }) => path === "/api/agent/propose"));
+});
+
+test("tư vấn có nguồn và chọn phòng chỉ tạo đề xuất", async () => {
+  const ui = setup({ mode: "auto" });
+  ui.responses.push([200, { status: "answered", reason: "Còn trống", arguments: {
+    sources: ["Lịch phòng"], options: [{ room_id: "LAB01", start: "08:00", end: "10:00" }],
+  }}], [200, proposal]);
+  await ui.send("Gợi ý phòng cho 35 người");
+  const [, , source, choices] = ui.last().children;
+  assert.match(source.textContent, /Lịch phòng/);
+  await choices.children[0].click();
+  assert.deepEqual(ui.calls.map(c => c.path), ["/api/agent/propose", "/api/agent/propose"]);
+  assert.equal(choices.removed, true);
+  assert.equal(ui.last().children[2].children[0].textContent, "Xác nhận");
 });
 
 test("RAG hiện nguồn có thể mở và dọn trạng thái đang tra cứu", async () => {

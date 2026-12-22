@@ -16,7 +16,7 @@ async function loadApiInventoryHistory(reset = true) {
     if (request !== historyRequest) return;
     const entries = rows.map((row) => ({
       date: row.completed_at, room: row.room_id, found: row.found,
-      missing: row.missing, misplaced: row.misplaced, extra: row.extra, unexpected: "—",
+      missing: row.missing, borrowed: row.borrowed, misplaced: row.misplaced, extra: row.extra, unexpected: "—",
     }));
     state.inventory = reset ? entries : [...state.inventory, ...entries];
     $("#inventory-history-actions").hidden = rows.length < limit;
@@ -48,6 +48,7 @@ function inventorySummary(summary) {
   const found = [...apiInventory.sent].filter((code) => !discrepancies.has(code));
   renderInventoryResults([
     ["Đúng vị trí", found], ["Thiếu", missing], ["Sai vị trí", misplaced], ["Tài sản dư", extra],
+    ["Đang cho mượn", summary.borrowed_asset_ids ?? []],
     ["Ngoài danh mục (ghi nhận tại UI)", unexpected],
   ]);
 }

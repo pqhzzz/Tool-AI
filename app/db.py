@@ -44,9 +44,9 @@ def _normalize_loan_columns(conn):
     if actual == expected:
         return
     if set(actual) != set(expected):
-        raise RuntimeError(f"Schema loans kh?ng h?p l?: {actual}")
+        raise RuntimeError(f"Schema loans không hợp lệ: {actual}")
     if conn.execute("PRAGMA foreign_keys").fetchone()[0]:
-        raise RuntimeError("C?n t?t foreign_keys trong transaction migration.")
+        raise RuntimeError("Cần tắt foreign_keys trong transaction migration.")
 
     conn.execute("DROP INDEX IF EXISTS active_loan")
     conn.execute("""
@@ -265,6 +265,8 @@ def migrate(conn):
 
     for statement in statements:
         conn.execute(statement)
+
+    _ensure_column(conn, "inventory_sessions", "summary_json", "TEXT")
 
     conn.execute("""CREATE TABLE IF NOT EXISTS account_passwords (
         owner TEXT PRIMARY KEY REFERENCES users(user_id), salt BLOB NOT NULL, hash BLOB NOT NULL)""")

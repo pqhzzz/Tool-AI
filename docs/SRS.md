@@ -4,7 +4,7 @@ Theo đề CK10 trang 14–15, quản lý thủ công dễ trùng lịch, chậm
 ## 2. Vai trò (đề xuất)
 | Vai trò | Quyền |
 |---|---|
-| Sinh viên/giảng viên | Tra cứu, đặt phòng, mượn/trả theo quyền, xem yêu cầu của mình |
+| Sinh viên/giảng viên | Tra cứu, đặt phòng, mượn/trả theo quyền, kiểm kê cá nhân, xem yêu cầu của mình |
 | Chuyên viên | Kiểm kê, quản lý tài sản, xử lý ngoại lệ |
 | Quản trị | Cấu hình, xem báo cáo và nhật ký; không xóa audit qua ứng dụng |
 ## 3. Chức năng

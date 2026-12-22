@@ -24,7 +24,7 @@ Mở **Đặt phòng** để xem lịch bận chung theo ngày hoặc tuần, th
 
 1. Mở **Tài sản & kiểm kê**. Tìm theo mã, loại thiết bị hoặc lọc theo phòng và tình trạng. Chọn **Xem QR** để lấy tem PNG từ máy chủ.
 2. Chọn phòng kiểm kê. Dùng **Mở camera**, **Chọn ảnh QR** hoặc nhập mã. Trên điện thoại cần mở LabDesk qua HTTPS và cho phép dùng camera.
-3. Bấm **Đối chiếu**. Thiết bị đăng ký ở phòng khác nhưng được quét ở đây hiện trong nhóm **Tài sản dư**. Mã chưa có trong hệ thống nằm ở nhóm **Ngoài danh mục**. Lịch sử lưu số lượng tài sản dư của mỗi phiên.
+3. Bấm **Đối chiếu**. Thiết bị chưa quét có phiếu mượn đã bắt đầu và chưa trả được xếp vào **Đang cho mượn**, không tính là thiếu. Kết quả được chốt khi lưu phiên. Thiết bị đăng ký ở phòng khác nhưng được quét ở đây hiện trong nhóm **Tài sản dư**. Mã chưa có trong hệ thống nằm ở nhóm **Ngoài danh mục**. Lịch sử lưu số lượng tài sản dư của mỗi phiên.
 4. Bấm **Lưu kết quả kiểm kê** để hoàn tất phiên trên máy chủ. Chọn **Phiên kiểm kê mới** khi muốn đổi lượt. Bảng lịch sử hiển thị các phiên đã hoàn tất của tài khoản, kể cả sau khi tải lại trang và kết nối lại. Bấm **Tải thêm** để xem các phiên cũ hơn.
 5. Trong **Phiếu mượn của tôi**, nhập mã tài sản, ngày mượn và hạn trả để tạo phiếu. Đây là phiếu nhận thiết bị, không phải đặt trước: ngày mượn không được sau hôm nay (giờ Việt Nam) và hạn trả không được trước ngày mượn. Chọn **Trả thiết bị** để ghi nhận và mở phiếu trả. Bạn có thể **Xem phiếu trả** và **In phiếu trả** từ lượt mượn đã hoàn tất.
 

@@ -1,4 +1,5 @@
 """Core database operations for CK10."""
+import json
 import sqlite3
 from contextlib import nullcontext
 from uuid import uuid4
@@ -280,7 +281,7 @@ def return_loan(loan_id, owner, *, connection=None):
 def create_inventory_session(room_id, created_by=None):
     """Create an inventory session for one room."""
     if not isinstance(room_id, str) or not room_id.strip():
-        raise DataError(422, "M? ph?ng kh?ng h?p l?.")
+        raise DataError(422, "Mã phòng không hợp lệ.")
 
     session_id = uuid4().hex
 
@@ -288,13 +289,13 @@ def create_inventory_session(room_id, created_by=None):
         if not conn.execute(
             "SELECT 1 FROM rooms WHERE id=?", (room_id,)
         ).fetchone():
-            raise DataError(404, "Ph?ng kh?ng t?n t?i.")
+            raise DataError(404, "Phòng không tồn tại.")
 
         if created_by is not None:
             if not conn.execute(
                 "SELECT 1 FROM users WHERE user_id=?", (created_by,)
             ).fetchone():
-                raise DataError(404, "Ng??i th?c hi?n kh?ng t?n t?i.")
+                raise DataError(404, "Người thực hiện không tồn tại.")
 
         conn.execute(
             """
@@ -318,19 +319,19 @@ def add_inventory_scan(session_id, asset_id, scanned_room):
             ).fetchone()
 
             if not session:
-                raise DataError(404, "Phi?n ki?m k? kh?ng t?n t?i.")
+                raise DataError(404, "Phiên kiểm kê không tồn tại.")
             if session["status"] != "open":
-                raise DataError(409, "Phi?n ki?m k? ?? ??ng.")
+                raise DataError(409, "Phiên kiểm kê đã đóng.")
 
             if not conn.execute(
                 "SELECT 1 FROM assets WHERE id=?", (asset_id,)
             ).fetchone():
-                raise DataError(404, "T?i s?n kh?ng t?n t?i.")
+                raise DataError(404, "Tài sản không tồn tại.")
 
             if not conn.execute(
                 "SELECT 1 FROM rooms WHERE id=?", (scanned_room,)
             ).fetchone():
-                raise DataError(404, "Ph?ng qu?t kh?ng t?n t?i.")
+                raise DataError(404, "Phòng quét không tồn tại.")
 
             conn.execute(
                 """
@@ -342,7 +343,7 @@ def add_inventory_scan(session_id, asset_id, scanned_room):
             )
     except sqlite3.IntegrityError as exc:
         if "inventory_scans.session_id" in str(exc):
-            raise DataError(409, "T?i s?n ?? ???c qu?t trong phi?n n?y.")
+            raise DataError(409, "Tài sản đã được quét trong phiên này.")
         raise
 
     return {
@@ -355,18 +356,25 @@ def add_inventory_scan(session_id, asset_id, scanned_room):
 def _inventory_summary(conn, session_id):
     session = conn.execute(
         """
-        SELECT session_id, room_id, status, started_at, completed_at
+        SELECT session_id, room_id, status, summary_json
         FROM inventory_sessions WHERE session_id=?
         """,
         (session_id,),
     ).fetchone()
 
     if not session:
-        raise DataError(404, "Phi?n ki?m k? kh?ng t?n t?i.")
+        raise DataError(404, "Phiên kiểm kê không tồn tại.")
 
-    missing = conn.execute(
+    if session["summary_json"]:
+        return json.loads(session["summary_json"])
+
+    # Only open sessions use live loans. Do not reinterpret historical CSV scans.
+    unscanned = conn.execute(
         """
-        SELECT a.id
+        SELECT a.id, EXISTS (
+            SELECT 1 FROM loans l WHERE l.asset=a.id AND l.returned IS NULL
+              AND l.borrowed <= ? AND ? = 'open'
+        ) AS borrowed
         FROM assets a
         WHERE a.room=?
           AND NOT EXISTS (
@@ -375,7 +383,7 @@ def _inventory_summary(conn, session_id):
           )
         ORDER BY a.id
         """,
-        (session["room_id"], session_id),
+        (datetime.now(VIETNAM).date().isoformat(), session["status"], session["room_id"], session_id),
     ).fetchall()
 
     wrong_room = conn.execute(
@@ -414,7 +422,8 @@ def _inventory_summary(conn, session_id):
         "status": session["status"],
         "scanned_count": scanned_count,
         "extra_asset_ids": [row["asset_id"] for row in extra_assets],
-        "missing_asset_ids": [row["id"] for row in missing],
+        "missing_asset_ids": [row["id"] for row in unscanned if not row["borrowed"]],
+        "borrowed_asset_ids": [row["id"] for row in unscanned if row["borrowed"]],
         "wrong_room": [dict(row) for row in wrong_room],
     }
 
@@ -422,6 +431,7 @@ def _inventory_summary(conn, session_id):
 def get_inventory_summary(session_id):
     """Read missing, extra and wrong-room assets without evaluation labels."""
     with db.connection() as conn:
+        conn.execute("BEGIN")
         return _inventory_summary(conn, session_id)
 
 
@@ -429,7 +439,7 @@ def list_completed_inventory(owner, *, limit=50, offset=0):
     """List completed sessions owned by the caller, with reconciliation counts."""
     sql = """
         WITH recent AS (
-            SELECT session_id, room_id, completed_at
+            SELECT session_id, room_id, completed_at, summary_json
             FROM inventory_sessions
             WHERE created_by = ? AND status = 'completed'
             ORDER BY completed_at DESC, session_id DESC
@@ -439,11 +449,13 @@ def list_completed_inventory(owner, *, limit=50, offset=0):
                COUNT(CASE WHEN a.room = r.room_id AND s.scanned_room = r.room_id THEN 1 END) AS found,
                COUNT(CASE WHEN a.room = r.room_id AND s.scanned_room <> r.room_id THEN 1 END) AS misplaced,
                COUNT(CASE WHEN a.room <> r.room_id AND s.scanned_room = r.room_id THEN 1 END) AS extra,
+               COALESCE(json_array_length(r.summary_json, '$.borrowed_asset_ids'), 0) AS borrowed,
+               COALESCE(json_array_length(r.summary_json, '$.missing_asset_ids'),
                (SELECT COUNT(*) FROM assets expected
                 WHERE expected.room = r.room_id AND NOT EXISTS (
                     SELECT 1 FROM inventory_scans seen
                     WHERE seen.session_id = r.session_id AND seen.asset_id = expected.id
-                )) AS missing
+                ))) AS missing
         FROM recent r
         LEFT JOIN inventory_scans s ON s.session_id = r.session_id
         LEFT JOIN assets a ON a.id = s.asset_id
@@ -464,25 +476,23 @@ def complete_inventory_session(session_id):
         ).fetchone()
 
         if not session:
-            raise DataError(404, "Phi?n ki?m k? kh?ng t?n t?i.")
+            raise DataError(404, "Phiên kiểm kê không tồn tại.")
         if session["status"] != "open":
-            raise DataError(409, "Phi?n ki?m k? ?? ??ng.")
+            raise DataError(409, "Phiên kiểm kê đã đóng.")
 
         completed_at = datetime.now(timezone.utc).isoformat(
             timespec="microseconds"
         )
+        result = _inventory_summary(conn, session_id)
+        result.update(status="completed", completed_at=completed_at)
         conn.execute(
             """
             UPDATE inventory_sessions
-            SET status='completed', completed_at=?
+            SET status='completed', completed_at=?, summary_json=?
             WHERE session_id=? AND status='open'
             """,
-            (completed_at, session_id),
+            (completed_at, json.dumps(result), session_id),
         )
-
-        result = _inventory_summary(conn, session_id)
-
-    result["completed_at"] = completed_at
     return result
 
 def create_overdue_reminders(as_of):

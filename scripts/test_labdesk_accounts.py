@@ -28,6 +28,7 @@ def test_password_session_and_permissions(client, role, expected):
     assert client.get("/api/auth/me", headers=headers).json() == {"username": "qa", "role": role}
     result = client.post("/api/reminders/run", headers=headers, json={"as_of":"2026-12-10"})
     assert result.status_code == expected
+    assert client.get("/api/inventory/seed-LAB01", headers=headers).status_code == expected
     assert client.post("/api/auth/logout", headers=headers).is_success
     assert client.get("/api/auth/me", headers=headers).status_code == 401
 
@@ -100,3 +101,21 @@ def test_loan_dates_and_direct_audit(client):
     assert client.post(path).status_code == 409
     events = audit_ops.list_audit_log(actor_id="qa", entity_type="loan", entity_id=str(loan))
     assert [e["action"] for e in events] == ["loan.returned", "loan.created"]
+
+
+def test_inventory_excludes_borrowed_at_completion(client):
+    client.headers["Authorization"] = "Bearer " + agent_store.provision("qa")
+    with db.connection(write=True) as conn:
+        conn.execute("INSERT INTO rooms(id,capacity) VALUES(?,?)", ("QA", 10))
+        conn.executemany("INSERT INTO assets(id,room,status) VALUES(?,?,?)",
+                         [(code, "QA", "available") for code in ("A", "B")])
+    loan = db_ops.create_loan("A", "qa", "2020-01-01", "2020-01-02")
+    session = client.post("/api/inventory", json={"room_id": "QA"}).json()["session_id"]
+    path = f"/api/inventory/{session}"
+    assert client.get(path).json()["missing_asset_ids"] == ["B"]
+    result = client.post(path + "/complete").json()
+    assert result["borrowed_asset_ids"] == ["A"]
+    db_ops.return_loan(loan["loan_id"], "qa")
+    assert client.get(path).json() == result
+    history = client.get("/api/inventory").json()[0]
+    assert history["missing"] == history["borrowed"] == 1

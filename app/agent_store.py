@@ -104,7 +104,7 @@ def initialize():
             violations = db.execute("PRAGMA foreign_key_check").fetchall()
             if violations:
                 raise sqlite3.IntegrityError(
-                    f"Ph?t hi?n l?i kh?a ngo?i: {violations[:5]}"
+                    f"Phát hiện lỗi khóa ngoại: {violations[:5]}"
                 )
 
         db.execute("PRAGMA foreign_keys=ON")

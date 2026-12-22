@@ -158,6 +158,9 @@ function setupApiOperations() {
   $("#audit-panel").hidden = false;
   $("#run-reminders").textContent = "Tạo nhắc trả";
   const loanForm = $("#loan-form");
-  loanForm.elements.borrowed.value = labStamp().date;
+  const { borrowed, due } = loanForm.elements;
+  borrowed.value = borrowed.max = due.min = labStamp().date;
+  borrowed.addEventListener("focus", () => { borrowed.max = labStamp().date; });
+  borrowed.addEventListener("input", () => { due.min = borrowed.value; });
   loanForm.addEventListener("submit", createApiLoan);
 }

@@ -6,6 +6,8 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from . import db
 
+VIETNAM = timezone(timedelta(hours=7))
+
 
 class DataError(Exception):
     """Database operation error with an HTTP-compatible status."""
@@ -226,6 +228,8 @@ def create_loan(asset_id, owner, borrowed, due, *, connection=None):
 
     if borrowed_date > due_date:
         raise DataError(422, "Ngày mượn không được sau ngày đến hạn.")
+    if borrowed_date > datetime.now(VIETNAM).date().isoformat():
+        raise DataError(422, "Không thể tạo phiếu mượn trước ngày nhận thiết bị.")
     if not isinstance(owner, str) or not owner.strip():
         raise DataError(422, "Thiếu người mượn.")
 
@@ -249,13 +253,15 @@ def create_loan(asset_id, owner, borrowed, due, *, connection=None):
 
 
 def check_return_loan(conn, loan_id, owner):
-    row = conn.execute("SELECT owner, returned FROM loans WHERE id=?", (loan_id,)).fetchone()
+    row = conn.execute("SELECT owner, borrowed, returned FROM loans WHERE id=?", (loan_id,)).fetchone()
     if not row:
         raise DataError(404, "Không tìm thấy lượt mượn.")
     if row["owner"] != owner:
         raise DataError(403, "Bạn không có quyền trả lượt mượn này.")
     if row["returned"] is not None:
         raise DataError(409, "Lượt mượn đã được trả.")
+    if row["borrowed"] and row["borrowed"] > datetime.now(VIETNAM).date().isoformat():
+        raise DataError(409, "Không thể trả thiết bị trước ngày mượn.")
 
 
 def return_loan(loan_id, owner, *, connection=None):

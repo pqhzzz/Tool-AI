@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
-from . import db_ops
+from . import audit_ops, db, db_ops
 from .auth import current_owner
 
 router = APIRouter(tags=["Quản lý tài sản"])
@@ -78,12 +78,11 @@ def post_loan(
     owner: Annotated[str, Depends(current_owner)],
 ):
     """Create a loan for the authenticated user."""
-    return db_ops.create_loan(
-        asset_id=body.asset_id,
-        owner=owner,
-        borrowed=body.borrowed,
-        due=body.due,
-    )
+    with db.connection(write=True) as conn:
+        result = db_ops.create_loan(**body.model_dump(), owner=owner, connection=conn)
+        audit_ops.append_audit_log_conn(conn, "loan.created", "loan", str(result["loan_id"]),
+                                        actor_id=owner, details=body.model_dump())
+        return result
 
 
 @router.post("/api/loans/{loan_id}/return")
@@ -92,4 +91,8 @@ def post_return_loan(
     owner: Annotated[str, Depends(current_owner)],
 ):
     """Return a loan owned by the authenticated user."""
-    return db_ops.return_loan(loan_id, owner)
+    with db.connection(write=True) as conn:
+        result = db_ops.return_loan(loan_id, owner, connection=conn)
+        audit_ops.append_audit_log_conn(conn, "loan.returned", "loan", str(loan_id),
+                                        actor_id=owner, details=result)
+        return result

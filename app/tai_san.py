@@ -32,6 +32,25 @@ def get_assets(
     )
 
 
+@router.get("/api/assets/{asset_id}/loan")
+def scan_asset(asset_id: str, owner: Annotated[str, Depends(current_owner)]):
+    """Tra cứu tem QR; chỉ trả chi tiết phiếu đang mở của chính người quét."""
+    with db.connection() as conn:
+        row = conn.execute("""
+            SELECT a.id, a.category, a.room, a.status, l.id AS loan_id,
+                   l.owner=? AS mine, l.borrowed, l.due
+            FROM assets a LEFT JOIN loans l ON l.asset=a.id AND l.returned IS NULL
+            WHERE a.id=?
+        """, (owner, asset_id)).fetchone()
+    if not row:
+        raise db_ops.DataError(404, "Không tìm thấy tài sản trong danh mục.")
+    result = dict(asset_id=row["id"], category=row["category"], room_id=row["room"],
+                  status="borrowed" if row["loan_id"] is not None else row["status"])
+    if row["mine"]:
+        result.update(loan_id=row["loan_id"], borrowed=row["borrowed"], due=row["due"])
+    return result
+
+
 @router.get("/api/assets/{asset_id}/qr")
 def get_asset_qr(
     asset_id: str,

@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from time import time
 
-from . import agent, agent_store, booking_dialog, rag, room_plans
+from . import advisor, agent, agent_store, booking_dialog, rag, room_plans
 from .agent_tools import VIETNAM, asset_room_plan
 
 
@@ -142,6 +142,12 @@ def handle(request, owner, session):
         details = {"tool": "find_available_rooms", "options": plans,
                    "sources": ["Các phương án vừa tra · kiểm tra lại khi chọn"]} if plans else {}
         return agent.Proposal(status, None, details, explanation, False)
+    # Không đưa số liệu báo cáo và phiếu cá nhân vào lịch sử gửi cho mô hình.
+    if analysis := advisor.analyze(text, owner):
+        if session and state.pop("plans", None):
+            state.pop("draft", None)
+            _save(owner, session, state)
+        return analysis
     history = state.get("history", [])
     result = _route(text, owner, session, state)
     if result is None:

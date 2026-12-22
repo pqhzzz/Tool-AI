@@ -119,3 +119,21 @@ def test_inventory_excludes_borrowed_at_completion(client):
     assert client.get(path).json() == result
     history = client.get("/api/inventory").json()[0]
     assert history["missing"] == history["borrowed"] == 1
+
+
+def test_qr_loan_lookup_is_private_and_read_only(client):
+    path = "/api/assets/TS0004/loan"
+    assert client.get(path).status_code == 401
+    owner, other = ({"Authorization": "Bearer " + agent_store.provision(u)} for u in ("qa", "other"))
+    assert client.get("/api/assets/UNKNOWN/loan", headers=owner).status_code == 404
+    assert client.get("/api/assets/TS0002/loan", headers=owner).json()["status"] == "maintenance"
+    assert client.get(path, headers=owner).json()["status"] == "available"
+    assert not client.get("/api/loans", headers=owner).json()
+    body = {"asset_id": "TS0004", "borrowed": "2020-01-01", "due": "2020-01-08"}
+    loan = client.post("/api/loans", headers=owner, json=body).json()["loan_id"]
+    assert client.get(path, headers=other).json() == {
+        "asset_id": "TS0004", "room_id": "LAB04", "category": "May chieu", "status": "borrowed"}
+    item = client.get(path, headers=owner).json()
+    assert item["loan_id"] == loan and item["due"] == body["due"]
+    assert client.post(f"/api/loans/{loan}/return", headers=owner).status_code == 200
+    assert client.get(path, headers=owner).json()["status"] == "available"

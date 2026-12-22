@@ -14,6 +14,10 @@ VIETNAM = timezone(timedelta(hours=7))
 
 @router.get("/api/reports/usage")
 def usage(day: date):
+    return usage_report(day)
+
+
+def usage_report(day, destination=None):
     if day < date(1, 2, 1):
         raise DataError(422, "Ngày không đủ cho kỳ báo cáo 30 ngày.")
     first = day - timedelta(days=29)
@@ -48,6 +52,8 @@ def usage(day: date):
     best = {}
     for key in sorted(counts):
         category, room = key
+        if destination and room != destination:
+            continue
         rate = demand[key] / counts[key]
         if category not in best or rate > best[category][0]:
             best[category] = (rate, room)
@@ -56,6 +62,8 @@ def usage(day: date):
         if asset["active"] or asset["status"] != "available" or asset["loans"] > 1:
             continue
         key = (asset["category"], asset["room"])
+        if asset["category"] not in best:
+            continue
         rate, target = best[asset["category"]]
         local = demand[key] / counts[key]
         if counts[key] > 1 and rate > local:

@@ -217,17 +217,21 @@ def invalid_request(request):
 
 def classify_room_request(text):
     """Chỉ nhận diện ý định. Model không được tự tạo tham số đặt phòng."""
+    return classify_intent(text, {"search": "tìm phòng hoặc hỏi lịch phòng trống", "book": "muốn đặt phòng"})
+
+
+def classify_intent(text, choices):
     schema = {"type": "object", "additionalProperties": False, "required": ["intent"],
-              "properties": {"intent": {"type": "string", "enum": ["search", "book", "other"]}}}
+              "properties": {"intent": {"type": "string", "enum": [*choices, "other"]}}}
     try:
         if llm.co_ollama():
             response = llm.chat([
-                {"role": "system", "content": "Phân loại câu tiếng Việt. search: tìm phòng hoặc hỏi lịch "
-                 "phòng trống. book: muốn đặt phòng. other: không rõ, phủ định hoặc mục đích khác."},
+                {"role": "system", "content": "Classify this Vietnamese request. " + ". ".join(f"{k} = {v}" for k, v in choices.items())
+                 + ". other = unrelated, negative or ambiguous. Pick the closest label. Return only JSON."},
                 {"role": "user", "content": text},
             ], schema=schema)
             decision = _decode(_model_message(response).get("content"))
-            if decision in ({"intent": "search"}, {"intent": "book"}):
+            if any(decision == {"intent": key} for key in choices):
                 return decision["intent"]
     except (agent_store.StoreError, httpx.HTTPError, RuntimeError, ValueError):
         pass

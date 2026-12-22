@@ -84,6 +84,33 @@ def test_no_feasible_plan(ask):
     assert "nhóm" in result["reason"] and "LAB" in result["reason"]
 
 
+def test_personal_priority_and_access(ask):
+    today = datetime.now(VIETNAM).date()
+    for code, offset in (("TS0004", -3), ("TS0005", 2)):
+        db_ops.create_loan(code, "A", (today - timedelta(days=7)).isoformat(),
+                           (today + timedelta(days=offset)).isoformat())
+    result = ask("Tôi nên trả thiết bị nào trước?")
+    assert "token" not in result and "quá hạn 3 ngày" in result["reason"]
+    assert result["reason"].index("TS0004") < result["reason"].index("TS0005")
+    assert "TS0004" not in ask("Tôi nên trả thiết bị nào trước?", "B")["reason"]
+    assert len(db_ops.list_loans(owner="A", active_only=True)) == 2
+    ask("Phân tích sử dụng phòng tuần này", status=403)
+
+
+def test_usage_and_transfer_evidence(ask):
+    db_ops.create_booking("LAB02", "2032-04-01T07:30+07:00", "2032-04-01T10:00+07:00", "B")
+    result = ask("Phân tích sử dụng phòng ngày 1/4/2032", "B")
+    assert "LAB02" in result["reason"] and "20%" in result["reason"]
+    assert "token" not in result and "sources" in result["arguments"]
+    assert "chưa có" in ask("Phân tích sử dụng phòng ngày 2/4/2032", "B")["reason"].lower()
+    transfers = ask("Đề xuất điều chuyển thiết bị ngày 8/12/2026", "B")
+    assert "lượt/máy" in transfers["reason"] and "token" not in transfers
+    assert ask("Phân tích sử dụng phòng ngày 31/2/2032", "B")["status"] == "clarify"
+    targeted = ask("Nên chuyển thiết bị nào sang LAB03 ngày 8/12/2026?", "B")
+    moves = [line for line in targeted["reason"].splitlines() if "lượt/máy" in line]
+    assert moves and all("đến LAB03" in line for line in moves)
+
+
 def test_all_rooms_busy_keep_duration(ask):
     for room in db_ops.list_rooms():
         db_ops.create_booking(room["room_id"], "2032-04-01T08:00+07:00", "2032-04-01T11:15+07:00", "B")

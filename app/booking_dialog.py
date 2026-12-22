@@ -18,7 +18,7 @@ _PERIOD = re.compile(r"\b(?:buoi )?(sang|chieu|buoitoi|trua)\b")
 _BOOK = re.compile(r"\b(?:dat|book|dang ky|giu cho|giu|muon) (?:(?:giup|cho) (?:toi|minh|em) )?"
                    r"(?:mot |1 )?(?:phong\b|(?=lab\d+\b))")
 _SEARCH = re.compile(r"\b(?:con trong|trong khong|ranh|co lich|phong (?:nao )?trong|"
-                     r"tim (?:giup \w+ )?phong|kiem tra lich|xem lich|co the dat|dat duoc khong)\b")
+                     r"(?:tim|goi y|de xuat|tu van) (?:giup \w+ )?phong|kiem tra lich|xem lich|co the dat|dat duoc khong)\b")
 # Không bỏ qua điều kiện chưa hiểu khi lập đề xuất.
 _FILLER = re.compile(r"\b(?:toi|minh|em|to|ban|anh|chi|vui long|lam on|cho|giup|ho|muon|can|xin|"
                      r"phong|lab|thi nghiem|thuc hanh|vao|luc|tu|ngay|nhe|nha|a|voi|o|tai|"
@@ -88,6 +88,16 @@ def parse(request, pending, today):
     parts = {}
     if booking:
         text = _BOOK.sub(" ", text, count=1)
+    if search and re.search(r"\b(?:may tinh|dieu hoa|man hinh|loa|micro|tivi|bang tu)\b", text):
+        raise ValueError("equipment")
+    if search or booking or (pending and not re.search(r"\bmuon (?:mot )?(?:may|laptop|kinh)", text)):
+        equipment = re.findall(r"\b(?:may chieu|laptop|may do|kinh hien vi)\b", text)
+        if equipment:
+            if re.search(r"\b(?:khong (?:co|can|kem)|hoac|\d+ (?:may|laptop|kinh))\b", text):
+                raise ValueError("equipment")
+            parts["equipment"] = list(dict.fromkeys(item.capitalize() for item in equipment))
+            for item in equipment:
+                text = re.sub(rf"\b(?:(?:co|va|kem|can) )?{item}\b", " ", text)
     rooms = re.findall(r"\blab\d+\b", text)
     if rooms:
         if len(rooms) != 1:

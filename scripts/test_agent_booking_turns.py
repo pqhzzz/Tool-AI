@@ -29,13 +29,16 @@ class BookingTurnsTest(TestCase):
         self.assertFalse(result.requires_confirmation)
 
     def test_complete_booking_from_screenshot(self):
-        result = self.turn("Đặt LAB01 từ 08:00 đến 10:00 ngày 17/12/2026, múi giờ +07:00.")
+        result = self.turn("Đặt LAB01 từ 08:00 đến 10:00 ngày 17/12/2032, múi giờ +07:00.")
         self.assertIsNotNone(result)
         self.assertEqual(result.status, "proposed")
         self.assertEqual(result.action, "create_booking")
-        self.assertEqual(result.arguments, {"room_id": "LAB01", "start": "2026-12-17T08:00:00+07:00",
-                                            "end": "2026-12-17T10:00:00+07:00"})
+        self.assertEqual(result.arguments, {"room_id": "LAB01", "start": "2032-12-17T08:00:00+07:00",
+                                            "end": "2032-12-17T10:00:00+07:00"})
         self.assertTrue(result.requires_confirmation)
+
+    def test_zoned_past_date_never_proposes(self):
+        self.assertEqual(self.turn("Đặt LAB01 ngày 17/12/2000 8h-10h, múi giờ +07:00.").status, "clarify")
 
     def test_date_first_and_confirmation_gate(self):
         result = self.turn("Đặt phòng LAB01 ngày 08/12/2027 từ 8h đến 10h.")

@@ -1,4 +1,5 @@
 """Xếp phương án theo chỗ dư, sau đó tìm khung gần nhất cùng thời lượng."""
+import re
 from datetime import datetime, timedelta
 from itertools import combinations
 
@@ -41,6 +42,46 @@ def _split(rooms, total, start, end):
     return (f"Có thể chia nhóm lúc {start:%H:%M}–{end:%H:%M} ngày {start:%d/%m/%Y}: "
             f"{a['room_id']} ({size}/{a['capacity']} chỗ) và {b['room_id']} ({total-size}/{b['capacity']} chỗ). "
             "Đây là gợi ý, chưa giữ chỗ. Cần đặt từng phòng riêng.")
+
+
+def compare(query, draft, plans):
+    """Giải thích đúng thứ tự đã hiển thị; không xếp lại hoặc tạo phiếu ở lượt này."""
+    why = re.match(r"(?:vi sao|tai sao|giai thich|ly do)", query)
+    if not (why or query.startswith("so sanh") or query.startswith("phuong an nao")):
+        return
+    if "phuong an" not in query and "lua chon" not in query:
+        return
+    if not plans:
+        return "clarify", "Mình chưa có danh sách để so sánh. Hãy gửi số người, ngày và giờ cần phòng."
+    numbers = [int(n) for n in re.findall(r"\b[0-9]{1,4}\b", query)]
+    if any(n < 1 or n > len(plans) for n in numbers):
+        return "clarify", f"Bạn chọn số từ 1 đến {len(plans)} trong danh sách nhé."
+    limit = 2 if "hai" in query else len(plans)
+    indices = list(dict.fromkeys(numbers)) or ([1] if why else list(range(1, min(len(plans), limit) + 1)))
+    size = draft.get("capacity")
+    lines = [f"Theo lịch đã tra ngày {datetime.fromisoformat(draft['date']):%d/%m/%Y}, "
+             f"giờ yêu cầu là {draft['start']}–{draft['end']}" + (f" cho {size} người." if size else ".")]
+    for n in indices:
+        p = plans[n - 1]
+        shift = datetime.strptime(p["start"], "%H:%M") - datetime.strptime(draft["start"], "%H:%M")
+        delta = int(shift.total_seconds() / 60)
+        timing = "giữ nguyên giờ" if not delta else f"{'muộn' if delta > 0 else 'sớm'} hơn {abs(delta)} phút"
+        space = f", dư {p['capacity'] - size} chỗ" if size else ""
+        if size == p["capacity"]:
+            space = ", vừa đủ chỗ"
+        lines.append(f"{n}. {p['room_id']} ({p['capacity']} chỗ): {timing}{space}.")
+    best = plans[min(indices) - 1]
+    if len(indices) > 1 or min(indices) == 1:
+        lines.append(f"Ưu tiên {best['room_id']} vì khớp giờ và hạn chế chỗ dư." if best["start"] == draft["start"]
+                     else f"{best['room_id']} cho phép giữ thời lượng với mức đổi giờ nhỏ nhất đã tìm được.")
+    else:
+        lines.append(f"Đây là phương án dự phòng. Nếu giữ yêu cầu ban đầu, ưu tiên {plans[0]['room_id']}.")
+    if len(indices) > 1:
+        larger = max((plans[i - 1] for i in indices), key=lambda p: p["capacity"])
+        if larger["capacity"] > best["capacity"]:
+            lines.append(f"Nếu nhóm có thể tăng, {larger['room_id']} có thêm "
+                         f"{larger['capacity'] - best['capacity']} chỗ so với {best['room_id']}.")
+    return "answered", "\n".join(lines)
 
 
 def rank(slot, minimum, preferred, available, now, equipped):

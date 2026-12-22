@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Labspace · Quản lý phòng thí nghiệm</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=reminders-1">
   <script src="vendor/jsqr-1.4.0.js" defer></script>
   <script src="tv4/api.js" defer></script>
   <script src="tv4/core.js" defer></script>
@@ -14,11 +14,11 @@
   <script src="tv4/inventory.js" defer></script>
   <script src="tv4/qr.js" defer></script>
   <script src="tv4/loan-qr.js" defer></script>
-  <script src="tv4/reports.js" defer></script>
+  <script src="tv4/reports.js?v=reminders-1" defer></script>
   <script src="tv4/assistant.js" defer></script>
   <script src="tv4/inventory-api.js" defer></script>
   <script src="tv4/assistant-api.js" defer></script>
-  <script src="tv4/operations-api.js" defer></script>
+  <script src="tv4/operations-api.js?v=reminders-1" defer></script>
   <link rel="stylesheet" href="labspace.css">
   <script src="tv4/labspace.js" defer></script>
   <script src="app.js" defer></script>
@@ -242,14 +242,26 @@
       </section>
       <section id="ngoai-le" aria-labelledby="exceptions-title" hidden>
         <header class="page-heading"><h1 id="exceptions-title">Nhắc trả và ngoại lệ</h1><p>Theo dõi thiết bị quá hạn và xử lý các ca cần kiểm tra.</p></header>
+        <section class="panel" aria-labelledby="reminder-title">
+          <div class="panel-heading">
+            <div><h2 id="reminder-title">Nhắc trả quá hạn</h2>
+              <p class="muted">Mỗi phiếu quá hạn chưa trả chỉ tạo một nhắc. Không tự gửi email hoặc SMS.</p>
+            </div>
+            <div class="loan-actions">
+              <button id="run-reminders" class="primary" type="button">Chạy nhắc trả mô phỏng</button>
+              <button id="view-pending" type="button" aria-controls="pending-reminder-panel" hidden disabled>Xem nhắc chờ gửi</button>
+            </div>
+          </div>
+          <p id="reminder-result" class="message" role="status" aria-atomic="true"></p>
+        </section>
         <section class="panel" aria-labelledby="queue-title">
-          <div class="panel-heading"><h2 id="queue-title">Hàng đợi ngoại lệ</h2><button id="run-reminders" type="button">Chạy nhắc trả mô phỏng</button></div>
+          <div class="panel-heading"><h2 id="queue-title">Hàng đợi ngoại lệ</h2></div>
           <div class="filters"><label for="queue-filter">Trạng thái <select id="queue-filter"><option value="all">Tất cả</option><option value="open">Chờ xử lý</option><option value="closed">Hoàn tất</option></select></label></div>
           <p id="queue-status" class="message queue-status" role="status"></p>
           <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Thiết bị</th><th scope="col">Ngoại lệ</th><th scope="col">Hạn trả</th><th scope="col">Trạng thái</th><th scope="col">Xử lý</th></tr></thead><tbody id="exceptions"></tbody></table></div>
         </section>
         <section id="pending-reminder-panel" class="panel" aria-labelledby="pending-reminder-title" hidden>
-          <div class="panel-heading"><h2 id="pending-reminder-title">Nhắc trả chờ gửi</h2></div>
+          <div class="panel-heading"><h2 id="pending-reminder-title" tabindex="-1">Nhắc trả chờ gửi</h2></div>
           <div class="table-scroll"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Thiết bị</th><th scope="col">Hạn trả</th></tr></thead><tbody id="pending-reminder-rows"></tbody></table></div>
         </section>
         <section id="audit-panel" class="panel" aria-labelledby="audit-title" hidden>

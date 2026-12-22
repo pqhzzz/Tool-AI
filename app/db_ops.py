@@ -559,7 +559,7 @@ def create_overdue_reminders(as_of):
 def list_pending_reminders(*, limit=100):
     """List pending reminders only for loans that remain unreturned."""
     if not isinstance(limit, int) or not 1 <= limit <= 200:
-        raise DataError(422, "limit ph?i t? 1 ??n 200.")
+        raise DataError(422, "limit phải từ 1 đến 200.")
 
     with db.connection() as conn:
         rows = conn.execute(
@@ -613,10 +613,10 @@ def mark_reminder_sent(reminder_id):
             ).fetchone()
 
             if not row:
-                raise DataError(404, "Kh?ng t?m th?y nh?c h?n.")
+                raise DataError(404, "Không tìm thấy nhắc hạn.")
             if row["returned"] is not None:
-                raise DataError(409, "Thi?t b? ?? ???c tr?.")
-            raise DataError(409, "Nh?c h?n kh?ng c?n ? tr?ng th?i ch?.")
+                raise DataError(409, "Thiết bị đã được trả.")
+            raise DataError(409, "Nhắc hạn không còn ở trạng thái chờ.")
 
     return {"reminder_id": reminder_id, "status": "sent",
             "sent_at": sent_at}
@@ -625,9 +625,9 @@ def mark_reminder_sent(reminder_id):
 def list_exceptions(*, status=None, limit=100):
     """List overdue and other business exceptions."""
     if not isinstance(limit, int) or not 1 <= limit <= 200:
-        raise DataError(422, "limit ph?i t? 1 ??n 200.")
+        raise DataError(422, "limit phải từ 1 đến 200.")
     if status not in (None, "open", "resolved"):
-        raise DataError(422, "Tr?ng th?i ngo?i l? kh?ng h?p l?.")
+        raise DataError(422, "Trạng thái ngoại lệ không hợp lệ.")
 
     if status is None:
         sql = """
@@ -676,8 +676,8 @@ def resolve_exception(exception_id):
             ).fetchone()
 
             if not exists:
-                raise DataError(404, "Kh?ng t?m th?y ngo?i l?.")
-            raise DataError(409, "Ngo?i l? ?? ???c x? l?.")
+                raise DataError(404, "Không tìm thấy ngoại lệ.")
+            raise DataError(409, "Ngoại lệ đã được xử lý.")
 
     return {
         "exception_id": exception_id,

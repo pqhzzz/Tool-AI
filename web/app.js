@@ -155,7 +155,7 @@ if (liveMode) {
   setupApiOperations();
   setupLoanQr();
   configureApiAssistant();
-  appendMessage("Trợ lý", "Bạn muốn tra cứu danh mục hay gửi yêu cầu đặt phòng, mượn hoặc trả thiết bị?");
+  appendMessage("Trợ lý", "Bạn cần phòng cho bao nhiêu người, vào lúc nào? Mình sẽ so sánh các lựa chọn và giải thích vì sao nên chọn.");
 } else {
   appendMessage("Trợ lý", "Bạn muốn đặt phòng, mượn thiết bị hay hỏi nội quy?");
 }

@@ -184,8 +184,91 @@ def handle(request, owner, session):
     return result
 
 
+def _move_booking(text, owner, state):
+    moving = state.get("moving", {})
+    if not moving and not re.search(r"\b(?:doi|chuyen)\b", text):
+        return
+    try:
+        text, size = booking_dialog.take_size(text)
+    except ValueError:
+        return _clarify("Bạn cho biết tổng số người cần chỗ, kể cả giảng viên, nhé.")
+    size = size or moving.get("size")
+    question = moving and re.fullmatch(
+        r"(?:con )?(?:phong )?(lab\d+) (?:co )?(?:du(?: cho)?|chua duoc|vua|phu hop|duoc|thi sao|trong)(?: khong)?", text)
+    if question:
+        text = question[1]  # Dùng chính khung giờ của lịch đang đổi, không cấp phiếu.
+    elif moving and re.fullmatch(r"(?:co |con )?phong nao(?: phu hop| du cho| con trong| trong)?(?: khong)?", text):
+        text = ""
+        moving.pop("target", None)
+    state.pop("moving", None)
+    command = re.fullmatch(
+        r"(?:(?:toi|minh|em) (?:muon |can )?)?(?:doi|chuyen)"
+        r"(?: (?:phong|lich)(?: da dat| da xac nhan| dat phong)?)?"
+        r"(?: (?:tu )?(?:phong )?(?P<old>lab\d+))?(?: (?:lich |ma )?#?(?P<id>\d+))?"
+        r"(?: (?:sang|qua|thanh) (?:phong )?(?P<new>lab\d+))?(?: nhe| giup toi)?", text)
+    follow = moving and re.fullmatch(
+        r"(?:(?:toi |minh |em )?(?:chon|lay) )?(?:(?:lich )?#?(?P<id>\d+))?"
+        r"(?: ?(?:sang |qua )?(?:phong )?(?P<new>lab\d+))?(?: nhe)?", text)
+    if not (command or follow) or text in {"doi", "chuyen"}:
+        return
+    draft = state.get("draft", {})
+    capacity_only = draft.get("intent") == "search" and "capacity" in draft and not any(k in draft for k in ("date", "start", "end"))
+    if capacity_only:
+        size = size or draft["capacity"]
+    if command and not moving and draft and not capacity_only and not (
+            command["id"] or command["old"] or " da " in text or "lich" in text):
+        return  # Đang chọn phòng trong bản nháp.
+    match = command or follow
+    code = match["id"] or moving.get("id")
+    target = match["new"] or moving.get("target")
+    old = (command and command["old"]) or moving.get("old")
+    now = datetime.now(VIETNAM)
+    rows = [r for r in db_ops.list_bookings(owner=owner, room_id=old.upper() if old else None)
+            if datetime.fromisoformat(r["start"]) > now and (not code or str(r["booking_id"]) == code)]
+    if not rows and capacity_only and not (code or old or " da " in text or "lich" in text):
+        return
+    if state.get("last_offer") and not (code or old or " da " in text or "lich" in text):
+        last = state["last_offer"]
+        slot = booking_dialog.interval(last)
+        rows = [r for r in rows if r["room_id"] == last["room_id"] and
+                all(agent_store.utc(r[k]) == agent_store.utc(slot[k]) for k in slot)]
+        if not rows:
+            return
+    for key in ("draft", "last_offer", "plans", "assets", "awaiting"):
+        state.pop(key, None)
+    if not rows:
+        return _clarify("Không tìm thấy lịch sắp tới phù hợp của bạn. Chỉ đổi được phòng trước giờ bắt đầu.")
+    if len(rows) > 1:
+        state["moving"] = {"target": None if question else target, "old": old, "size": size}
+        lines = [f"#{r['booking_id']} · {r['room_id']} · {datetime.fromisoformat(r['start']).astimezone(VIETNAM):%d/%m/%Y %H:%M}"
+                 for r in rows[:6]]
+        return _clarify("Bạn muốn đổi lịch nào? Gửi mã lịch, ví dụ “#" + str(rows[0]["booking_id"]) + "”.\n" + "\n".join(lines))
+    row = rows[0]
+    code = str(row["booking_id"])
+    slot = {k: row[k] for k in ("start", "end")}
+    free = agent_store.read_tool("find_available_rooms", {**slot, "capacity": size or 1}, owner)
+    rooms = [r["room_id"] for r in free]
+    summary = _fit(target.upper(), size) if target and size else ""
+    if question and target.upper() in rooms:
+        state["moving"] = {"id": code, "old": row["room_id"], "size": size}
+        return _clarify(summary + f"{target.upper()} còn trống cùng giờ với lịch #{code}. "
+                        f"Nếu muốn đổi, hãy gửi “Chọn {target.upper()}”.")
+    if not target or target.upper() not in rooms:
+        state["moving"] = {"id": code, "old": row["room_id"], "size": size}
+        need = f" cho {size} người" if size else ""
+        options = (f"Chọn phòng mới{need}: " + ", ".join(f"{r['room_id']} ({r['capacity']} chỗ)" for r in free)
+                   if rooms else f"Không có phòng trống cùng giờ{need}.")
+        problem = summary + (f"Không thể chuyển sang {target.upper()}. " if target else "")
+        start, end = (datetime.fromisoformat(slot[k]).astimezone(VIETNAM) for k in ("start", "end"))
+        return _clarify(f"Lịch #{code} · {row['room_id']} · {start:%d/%m/%Y %H:%M} – {end:%d/%m/%Y %H:%M}. {problem}{options}")
+    args = dict(slot, booking_id=code, from_room=row["room_id"], room_id=target.upper())
+    return agent.Proposal("proposed", "change_room", args, summary + "Xác nhận đổi phòng, giữ nguyên ngày giờ.")
+
+
 def _change_room(text, owner, session, state):
     """Ưu tiên lịch đã đặt; đổi lựa chọn trong bản nháp chỉ là tra cứu."""
+    if move := _move_booking(text, owner, state):
+        return move
     recent = state.pop("last_offer", None)
     pending = state.get("draft") or recent or {}
     other = re.fullmatch(r"con (?:phong )?(lab\d+)(?: thi sao)?", text)

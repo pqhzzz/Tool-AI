@@ -41,6 +41,27 @@ def test_class_size_and_room_in_one_turn(ask):
     assert larger["arguments"]["options"][0]["room_id"] == "LAB04"
 
 
+def test_change_with_group_size(ask):
+    slot = ("2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00")
+    code = db_ops.create_booking("LAB01", *slot, "A")["booking_id"]
+    db_ops.create_booking("LAB05", *slot, "A")
+    ask("LAB03 và lớp tôi có khoảng 45 sinh viên")
+    assert f"#{code}" in ask("tôi muốn đổi phòng")["reason"]
+    assert "LAB02" not in ask(f"#{code}")["reason"]
+    options = ask("Lớp em có tầm 40-45 sinh viên, phòng nào phù hợp?")
+    assert f"#{code}" in options["reason"] and "LAB02" not in options["reason"]
+    assert "LAB05" not in options["reason"] and "token" not in options
+    check = ask("LAB03 có đủ chỗ cho 45 sinh viên không?")
+    assert "vừa đủ" in check["reason"] and "còn trống" in check["reason"] and "token" not in check
+    small = ask("LAB02")
+    assert "thiếu 5 chỗ" in small["reason"] and "token" not in small
+    assert "LAB03 (45 chỗ)" in small["reason"] and "LAB05" not in small["reason"]
+    proposal = ask("LAB03 và lớp tôi có khoảng 45 sinh viên")
+    assert proposal["action"] == "change_room" and "vừa đủ" in proposal["reason"]
+    assert proposal["arguments"]["booking_id"] == str(code)
+    assert db_ops.list_bookings(room_id="LAB01", owner="A")
+
+
 def test_group_range_is_not_a_time_range(ask):
     result = ask("Tìm phòng có máy chiếu cho nhóm từ 40 đến 45 sinh viên sáng mai 8h-10h")
     assert result["arguments"]["query"]["capacity"] == 45
@@ -54,6 +75,12 @@ def test_move_booking(ask):
     slot = ("2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00")
     code = db_ops.create_booking("LAB01", *slot, "A")["booking_id"]
     db_ops.create_booking("LAB04", *slot, "A")
+    before = db_ops.list_bookings(owner="A")
+    assert f"#{code}" in ask("Tôi muốn đổi phòng đã đặt")["reason"]
+    assert "LAB02" in ask(f"#{code}")["reason"]
+    proposal = ask("LAB02")
+    assert proposal["action"] == "change_room" and db_ops.list_bookings(owner="A") == before
+    assert "token" not in ask(f"Đổi lịch #{code} sang LAB03", "B")
     with TestClient(app) as client:
         def move(user, room):
             return client.post(f"/api/bookings/{code}/change-room", json={"from_room": "LAB01", "room_id": room},
@@ -61,7 +88,18 @@ def test_move_booking(ask):
         assert move("B", "LAB02").status_code == 404
         assert move("A", "LAB04").status_code == 409
         assert move("A", "LAB03").is_success
+        with pytest.raises(agent_store.StoreError, match="đã thay đổi"):
+            agent_store.confirm("A", proposal["token"])
     assert db_ops.list_bookings(room_id="LAB03", owner="A")[0]["booking_id"] == code
+    proposal = ask(f"Đổi lịch #{code} sang LAB02")
+    agent_store.confirm("A", proposal["token"])
+    next(r for r in before if r["booking_id"] == code)["room_id"] = "LAB02"
+    assert db_ops.list_bookings(owner="A") == before
+    proposal = ask("Đổi phòng LAB02 sang LAB03")
+    db_ops.create_booking("LAB03", *slot, "B")
+    with pytest.raises(agent_store.StoreError, match="đã có lịch"):
+        agent_store.confirm("A", proposal["token"])
+    assert db_ops.list_bookings(owner="A") == before
 
 
 def test_clear_loan_request_without_model(ask):
@@ -103,6 +141,20 @@ def test_compare_after_proposal_does_not_rebook(ask):
     assert check["status"] == "answered" and "token" not in check
     assert check["arguments"]["query"] == {**proposed["arguments"], "room_id": "LAB02"}
     assert "không hủy" in check["reason"] and not db_ops.list_bookings(owner="A")
+
+
+def test_change_room_is_read_only_and_scoped(ask):
+    ask("Đặt LAB01 ngày 01/04/2032 cho 45 người")
+    assert "Không tìm thấy lịch" in ask("Đổi phòng", "B")["reason"]
+    assert "LAB01" in ask("Đổi phòng")["reason"]
+    assert "token" not in ask("Chuyển sang phòng LAB 2")
+    result = ask("8h-10h")
+    assert "chỉ có 40 chỗ" in result["reason"] and "token" not in result
+    check = ask("Còn LAB03 thì sao?")
+    assert check["status"] == "answered" and "01/04/2032" in check["reason"]
+    assert check["arguments"]["results"]["room_id"] == "LAB03"
+    assert "Không tìm thấy lịch" in ask("Tôi muốn đổi phòng đã đặt")["reason"]
+    assert not db_ops.list_bookings(owner="A")
 
 
 @pytest.mark.parametrize("question", [

@@ -138,6 +138,8 @@ def inspect_action(db, action, args, owner):
     """Công cụ đọc cố định; không nhận SQL hoặc danh tính do mô hình cung cấp."""
     if action == "create_booking":
         db_ops.check_booking(db, args["room_id"], utc(args["start"]), utc(args["end"]))
+    elif action == "change_room":
+        db_ops.change_room(db, owner, **args)
     elif action == "create_loan":
         db_ops.check_loan_asset(db, args["asset_id"])
     elif action == "return_loan":
@@ -261,6 +263,9 @@ def confirm(owner, token, *, execute=True, clock=time.time):
 
         if action == "create_booking":
             result = db_ops.create_booking(**args, owner=owner, connection=db)
+            entity_type, entity_id = "booking", result["booking_id"]
+        elif action == "change_room":
+            result = db_ops.change_room(db, owner, **args, execute=True)
             entity_type, entity_id = "booking", result["booking_id"]
         elif action == "create_loan":
             borrowed = datetime.now(agent_tools.VIETNAM).date()

@@ -1,5 +1,64 @@
 "use strict";
 
+function setupRoomChange() {
+  const panel = $("#change-room"), form = $("#change-form");
+  const { booking, target } = form.elements;
+  const submit = form.querySelector("button");
+  let rows = [], request = 0;
+  panel.hidden = false;
+  panel.ontoggle = async () => {
+    const id = ++request;
+    booking.replaceChildren();
+    target.replaceChildren();
+    submit.disabled = true;
+    if (!panel.open) return;
+    showMessage("#change-status", "Đang tải lịch…");
+    try {
+      const data = await apiRequest("/api/bookings");
+      if (id !== request) return;
+      rows = data.filter(r => Date.parse(r.start) > Date.now());
+      for (const row of rows) {
+        const b = apiBooking(row);
+        const end = b.date === b.endDate ? b.end : formatDate(b.endDate) + " " + b.end;
+        booking.add(new Option(`#${b.id} · ${b.room} · ${formatDate(b.date)} ${b.start}–${end}`, b.id));
+      }
+      if (rows.length) booking.onchange();
+      else showMessage("#change-status", "Bạn chưa có lịch sắp tới.");
+    } catch (error) { if (id === request) showMessage("#change-status", error.message, true); }
+  };
+  booking.onchange = async () => {
+    const id = ++request, row = rows[booking.selectedIndex], b = apiBooking(row);
+    submit.disabled = true;
+    target.replaceChildren();
+    showMessage("#change-status", "Đang kiểm tra phòng trống…");
+    try {
+      const slots = await apiRequest(`/api/rooms/busy?from_date=${b.date}&to_date=${b.endDate}`);
+      if (id !== request) return;
+      const busy = new Set(slots.filter(s => s.start < row.end && s.end > row.start).map(s => s.room_id));
+      target.add(new Option("Chọn phòng trống", ""));
+      for (const [code, capacity] of rooms) if (!busy.has(code)) target.add(new Option(`${code} · ${capacity}`, code));
+      submit.disabled = target.length === 1;
+      showMessage("#change-status", submit.disabled ? "Không có phòng trống cùng giờ." : "");
+    } catch (error) { if (id === request) showMessage("#change-status", error.message, true); }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const row = rows[booking.selectedIndex], room = target.value;
+    if (submit.disabled || !confirm(`Đổi ${booking.selectedOptions[0].text} sang ${room}?`)) return;
+    submit.disabled = booking.disabled = target.disabled = true;
+    try {
+      await apiRequest(`/api/bookings/${row.booking_id}/change-room`, { body: { from_room: row.room_id, room_id: room } });
+      panel.open = false;
+      const refreshed = await refreshApiBookings().catch(() => false);
+      showMessage("#booking-status", `Đã đổi lịch #${row.booking_id} sang ${room}.` + (refreshed ? "" : " Chưa tải lại được lịch."));
+    } catch (error) {
+      if (error.status === 409) panel.open = false;
+      showMessage(panel.open ? "#change-status" : "#booking-status", error.message, true);
+      submit.disabled = false;
+    } finally { booking.disabled = target.disabled = false; }
+  };
+}
+
 function bookingError(booking) {
   if (new Date(`${booking.date}T${booking.start}:00+07:00`).getTime() <= Date.now()) {
     return "Giờ bắt đầu đặt phòng phải ở tương lai.";

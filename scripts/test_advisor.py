@@ -30,6 +30,20 @@ def ask(tmp_path, monkeypatch):
         yield send
 
 
+def test_move_booking(ask):
+    slot = ("2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00")
+    code = db_ops.create_booking("LAB01", *slot, "A")["booking_id"]
+    db_ops.create_booking("LAB04", *slot, "A")
+    with TestClient(app) as client:
+        def move(user, room):
+            return client.post(f"/api/bookings/{code}/change-room", json={"from_room": "LAB01", "room_id": room},
+                               headers={"Authorization": "Bearer " + agent_store.provision(user)})
+        assert move("B", "LAB02").status_code == 404
+        assert move("A", "LAB04").status_code == 409
+        assert move("A", "LAB03").is_success
+    assert db_ops.list_bookings(room_id="LAB03", owner="A")[0]["booking_id"] == code
+
+
 def test_explain_room_choice_recheck_and_confirm(ask):
     db_ops.create_booking("LAB02", "2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00", "B")
     question = "Gợi ý phòng cho 40 người ngày 01/04/2032 từ 8h đến 10h"

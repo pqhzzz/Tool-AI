@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Labspace · Quản lý phòng thí nghiệm</title>
-  <link rel="stylesheet" href="style.css?v=reminders-1">
+  <link rel="stylesheet" href="style.css?v=room-change-1">
   <script src="vendor/jsqr-1.4.0.js" defer></script>
-  <script src="tv4/api.js" defer></script>
+  <script src="tv4/api.js?v=room-change-1" defer></script>
   <script src="tv4/core.js" defer></script>
   <script src="tv4/schedule.js" defer></script>
-  <script src="tv4/booking.js" defer></script>
+  <script src="tv4/booking.js?v=room-change-1" defer></script>
   <script src="tv4/inventory.js" defer></script>
   <script src="tv4/qr.js" defer></script>
   <script src="tv4/loan-qr.js" defer></script>
@@ -164,6 +164,15 @@
               </fieldset>
             </form>
             <p id="booking-status" class="message booking-message" role="status"></p>
+            <details id="change-room" class="booking-suggestions" hidden>
+              <summary><strong>Đổi phòng đã đặt</strong></summary>
+              <form id="change-form">
+                <label>Lịch sắp tới của bạn<select name="booking" required></select></label>
+                <label>Phòng mới · giữ nguyên ngày giờ<select name="target" required></select></label>
+                <button class="primary" type="submit">Đổi phòng</button>
+              </form>
+              <p id="change-status" class="message" role="status"></p>
+            </details>
           </section>
         </div>
       </section>

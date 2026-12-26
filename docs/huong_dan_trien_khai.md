@@ -126,7 +126,7 @@ Các biến hỗ trợ:
 
 | `OLLAMA_URL` | `http://localhost:11434` | Địa chỉ Ollama |
 
-| `MO_HINH_SINH` | `qwen2.5:3b` | Mô hình sinh |
+| `MO_HINH_SINH` | `qwen3.5:4b` | Mô hình sinh |
 
 | `MO_HINH_NHUNG` | `bge-m3` | Mô hình embedding |
 
@@ -156,7 +156,7 @@ $env:LLM_MODE = "auto"
 
 $env:OLLAMA_URL = "http://localhost:11434"
 
-$env:MO_HINH_SINH = "qwen2.5:3b"
+$env:MO_HINH_SINH = "qwen3.5:4b"
 
 $env:MO_HINH_NHUNG = "bge-m3"
 
@@ -336,7 +336,7 @@ Nếu sử dụng AI online:
 
 ```powershell
 
-ollama pull qwen2.5:3b
+ollama pull qwen3.5:4b
 
 ```
 

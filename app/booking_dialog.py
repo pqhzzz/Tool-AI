@@ -15,9 +15,33 @@ _CLOCK = r"\d{1,2}(?:\s*(?:h|gio)\s*(?:ruoi|\d{1,2}(?: phut)?)?|:\d{2})?"
 _RANGE = re.compile(rf"\b(?:tu |luc )?({_CLOCK})\s*(?:-|den|toi)\s*({_CLOCK})\b")
 _SINGLE = re.compile(rf"\b(?:(tu|luc|bat dau|den|ket thuc|toi) )?({_CLOCK})\b")
 _PERIOD = re.compile(r"\b(?:buoi )?(sang|chieu|buoitoi|trua)\b")
+_SIZE = re.compile(
+    r"(?<![/:])\b(?:(?:va|cho) )?(?:(?:si so )?(?:lop|nhom|doan)(?: cua)?(?: (?:toi|minh|em))? )?"
+    r"(?:(?:co|gom|la) )?(?:(?:khoang|tam|toi thieu|it nhat) )?"
+    r"(?:tu )?(\d{1,4})(?:\s*(?:-|den)\s*(\d{1,4}))?\s*"
+    r"(?:nguoi|sinh vien|sv|hoc sinh|hoc vien|ban|cho(?! (?:lop|nhom|doan|khoang|tam|\d+ (?:nguoi|sinh vien|sv))))\b"
+    r"(?: (?:va|cong|them|\+) (\d{1,3}) (?:giang vien|giao vien|tro giang)\b)?"
+)
+
+
+def take_size(text):
+    """Tách sĩ số khỏi câu trước khi đọc giờ; chọn cận trên để cả lớp đủ chỗ."""
+    sizes = list(_SIZE.finditer(text))
+    if not sizes:
+        return text, None
+    size = sizes[0]
+    minimum, maximum = int(size[1]), int(size[2] or size[1])
+    rest = " ".join((text[:size.start()] + " " + text[size.end():]).split())
+    if len(sizes) != 1 or not 0 < minimum <= maximum or re.search(r"\d+ (?:giang vien|giao vien|tro giang)\b", rest):
+        raise ValueError("size")
+    return rest, maximum + int(size[3] or 0)
+
+
 _BOOK = re.compile(r"\b(?:dat|book|dang ky|giu cho|giu|muon) (?:(?:giup|cho) (?:toi|minh|em) )?"
                    r"(?:mot |1 )?(?:phong\b|(?=lab\d+\b))")
-_SEARCH = re.compile(r"\b(?:con trong|trong khong|ranh|co lich|phong (?:nao )?trong|"
+_SEARCH = re.compile(r"\b(?:con trong|trong khong|ranh|co lich|"
+                     r"(?:phong(?: nao)?|lab\d+) (?:co |dang )?trong(?! \d+ (?:tieng|gio|phut))|"
+                     r"con phong nao|can (?:mot |1 )?phong|(?:dat|book) .+ duoc khong|"
                      r"(?:tim|goi y|de xuat|tu van) (?:giup \w+ )?phong|kiem tra lich|xem lich|co the dat|dat duoc khong)\b")
 # Không bỏ qua điều kiện chưa hiểu khi lập đề xuất.
 _FILLER = re.compile(r"\b(?:toi|minh|em|to|ban|anh|chi|vui long|lam on|cho|giup|ho|muon|can|xin|"
@@ -56,19 +80,29 @@ def _clock(value, period):
     return time(hour, minute).isoformat(timespec="minutes")
 
 
-def parse(request, pending, today):
-    """Trả về bản nháp mới hoặc None để chuyển sang nghiệp vụ khác."""
+def normalize(request):
     text = unicodedata.normalize("NFC", request.casefold())
-    text = re.sub(r"\btối\b", "buoitoi", text).replace("đ", "d")
+    text = re.sub(r"\btối\b(?! thiểu| đa)", "buoitoi", text).replace("đ", "d")
     text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
     text = " ".join(re.sub(r"[,!?;.]", " ", text.replace("–", "-").replace("—", "-")).split())
-    text = re.sub(r"\blab *(\d+)\b", lambda m: "lab" + m[1].zfill(2), text)
+    # Lỗi đảo chữ và dấu Telex còn sót; không sửa gần đúng mã phòng hay con số.
+    text = re.sub(r"\b(?:phognf?|phongf|phongg|phongff)\b", "phong", text)
+    return re.sub(r"\blab *(\d+)\b", lambda m: "lab" + m[1].zfill(2), text)
+
+
+def parse(request, pending, today):
+    """Trả về bản nháp mới hoặc None để chuyển sang nghiệp vụ khác."""
+    text = normalize(request)
     # ISO và múi giờ tường minh dùng bộ đối chiếu riêng trong agent.
     if re.search(r"\b(?:utc|gmt|mui gio)\b|\+\d\d:\d\d\b|\d{2}t\d{2}:", text):
         return None
     booking = _BOOK.search(text)
     search = _SEARCH.search(text) and re.search(r"\b(?:phong|lab\d+)\b", text)
-    if not (booking or search or pending or _DAY.search(text) or _RANGE.search(text)):
+    group = _SIZE.search(text) and re.search(r"\b(?:phong|lab\d+|lop|nhom|doan)\b", text)
+    if group and re.search(r"\b(?:phong nao|du cho|co du|vua khong|chua duoc|phu hop|thi sao|khong$)\b", text):
+        search = True
+        text = text.replace("chua duoc", "du cho")
+    if not (booking or search or pending or group or _DAY.search(text) or _RANGE.search(text)):
         return None
     if re.search(r"\b(?:huy|dung|chua|neu|hoac|khong (?:muon|can|dat|book)|ts\d+)\b", text):
         return None
@@ -77,14 +111,15 @@ def parse(request, pending, today):
         if "room_id" not in pending:
             raise ValueError
         text = text.replace(reference[0], "phong")
-    if search or (booking and not reference and not re.search(r"\blab\d+\b", text)):
+    keep_slot = group and pending and not re.search(r"\b(?:tim|goi y|can) (?:mot )?phong\b", text)
+    if not reference and ((search and not keep_slot) or (booking and not re.search(r"\blab\d+\b", text))):
         pending = {}
     if search:
         intent = "search"
     elif booking or (pending.get("offered") and re.search(r"\blab\d+\b", text)):
         intent = "book"
     else:
-        intent = pending.get("intent", "unspecified")
+        intent = pending.get("intent", "search" if group else "unspecified")
     parts = {}
     if booking:
         text = _BOOK.sub(" ", text, count=1)
@@ -104,11 +139,7 @@ def parse(request, pending, today):
             raise ValueError
         parts["room_id"] = rooms[0].upper()
         text = text.replace(rooms[0], " ")
-    if size := re.search(r"\b(\d{1,4}) (?:nguoi|cho|sinh vien|ban)\b", text):
-        parts["capacity"] = int(size[1])
-        if not parts["capacity"]:
-            raise ValueError
-        text = text.replace(size[0], " ")
+    # Tách ngày trước sức chứa để không hiểu “01/04/2032 cho 45 người” là 2032 chỗ.
     text = re.sub(r"\b(\d{1,2}) thang (\d{1,2})(?: nam (\d{4}))?\b",
                   lambda m: f"{m[1]}/{m[2]}" + (f"/{m[3]}" if m[3] else ""), text)
     days = list(_DAY.finditer(text))
@@ -117,6 +148,9 @@ def parse(request, pending, today):
             raise ValueError
         parts["date"] = _day(days[0], today).isoformat()
         text = _DAY.sub(" ", text)
+    text, size = take_size(text)
+    if size:
+        parts["capacity"] = size
     text = text.replace("doi sang ", "").replace("chuyen sang ", "")
     periods = _PERIOD.findall(text)
     if len(set(periods)) > 1:

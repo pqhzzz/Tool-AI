@@ -30,6 +30,26 @@ def ask(tmp_path, monkeypatch):
         yield send
 
 
+def test_class_size_and_room_in_one_turn(ask):
+    result = ask("LAB03 và lớp tôi có khoảng 45 sinh viên")
+    assert "vừa đủ cho 45 người" in result["reason"] and "token" not in result
+    assert "phiếu" not in result["reason"] and "mã phòng" not in result["reason"]
+    check = ask("Sáng mai từ 8h đến 10h")
+    assert check["arguments"]["results"]["room_id"] == "LAB03" and "token" not in check
+    larger = ask("Lớp em có 45 sinh viên và 1 giảng viên")
+    assert "thiếu 1 chỗ" in larger["reason"]
+    assert larger["arguments"]["options"][0]["room_id"] == "LAB04"
+
+
+def test_group_range_is_not_a_time_range(ask):
+    result = ask("Tìm phòng có máy chiếu cho nhóm từ 40 đến 45 sinh viên sáng mai 8h-10h")
+    assert result["arguments"]["query"]["capacity"] == 45
+    assert result["arguments"]["options"][0]["start"] == "08:00"
+    for q in ("Đặt LAB03 cho 45-40 sv", "Đặt LAB03 cho 30 người và 50 người"):
+        reply = ask(q)
+        assert "tổng số người" in reply["reason"] and "token" not in reply
+
+
 def test_move_booking(ask):
     slot = ("2032-04-01T08:00+07:00", "2032-04-01T10:00+07:00")
     code = db_ops.create_booking("LAB01", *slot, "A")["booking_id"]
@@ -42,6 +62,27 @@ def test_move_booking(ask):
         assert move("A", "LAB04").status_code == 409
         assert move("A", "LAB03").is_success
     assert db_ops.list_bookings(room_id="LAB03", owner="A")[0]["booking_id"] == code
+
+
+def test_clear_loan_request_without_model(ask):
+    for text in ("Mượn TS0004", "Cho tôi mượn thiết bị TS0004", "Bạn cho mình mượn chiếc máy có mã TS0004 nhé!"):
+        proposal = ask(text)
+        assert proposal["action"] == "create_loan" and proposal["token"]
+        assert proposal["arguments"] == {"asset_id": "TS0004"}
+    for text in ("Tôi muốn TS0004", "TS0004 mượn được không?", "Đừng mượn TS0004", "Mượn TS0004 hoặc TS0005"):
+        assert "token" not in ask(text)
+    assert not db_ops.list_loans(owner="A", active_only=True)
+
+
+@pytest.mark.parametrize("question", [
+    "LAB01 trống từ 8h đến 10h ngày mai không?",
+    "Tôi cần một phòng cho 40 người ngày mai 8h-10h",
+    "Mình đặt LAB01 ngày mai 8h-10h được không?",
+])
+def test_ask_availability_not_booking(ask, question):
+    answer = ask(question)
+    assert answer["status"] == "answered" and "token" not in answer
+    assert answer["arguments"]["tool"] in {"check_room_availability", "find_available_rooms"}
 
 
 def test_explain_room_choice_recheck_and_confirm(ask):

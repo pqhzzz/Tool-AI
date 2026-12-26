@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from time import time
 
-from . import advisor, agent, agent_store, booking_dialog, rag, room_plans
+from . import advisor, agent, agent_store, booking_dialog, db_ops, rag, room_plans
 from .agent_tools import VIETNAM, asset_room_plan
 
 
@@ -50,6 +50,21 @@ def _clarify(reason):
     return agent.Proposal("clarify", None, {}, reason, False)
 
 
+def _fit(room, size, *, alternatives=False):
+    seats = {r["room_id"]: r["capacity"] for r in db_ops.list_rooms()}
+    if room in seats:
+        extra = seats[room] - size
+        fit = "vừa đủ" if not extra else f"dư {extra} chỗ" if extra > 0 else f"thiếu {-extra} chỗ"
+        summary = f"{room} có {seats[room]} chỗ, {fit} cho {size} người. "
+    else:
+        summary = f"Không tìm thấy phòng {room}. " if room else f"Nhóm cần {size} chỗ. "
+    if alternatives and seats.get(room, 0) < size:
+        eligible = [code for code in sorted(seats, key=seats.get) if seats[code] >= size]
+        summary += ("Đủ sức chứa: " + ", ".join(eligible[:3]) + ". " if eligible
+                    else "Không phòng nào đủ chỗ cho cả nhóm. ")
+    return summary
+
+
 def _booking(draft, owner, session, state):
     room = draft.get("room_id")
     missing = [label for key, label in (("date", "ngày"), ("start", "giờ bắt đầu"), ("end", "giờ kết thúc"))
@@ -59,7 +74,13 @@ def _booking(draft, owner, session, state):
         return agent.Proposal("rejected", None, {}, f"Hãy gửi lại {room} cùng ngày và khung giờ muốn đặt.", False)
     state["draft"] = draft
     if missing:
+        if size := draft.get("capacity"):
+            summary = _fit(room, size, alternatives=True)
+            return _clarify(summary + f"Để kiểm tra lịch trống, bạn cho mình {', '.join(missing)} nhé.")
         target = f" cho {room}" if room else ""
+        if missing == ["ngày"] and "end" in draft:
+            return _clarify(f"Mình đã ghi nhận khung giờ {draft['start']}–{draft['end']}{target}. "
+                            "Bạn cần phòng vào ngày nào?")
         hint = "" if room else " Bạn có thể nêu mã phòng (ví dụ LAB01) hoặc để mình tìm phòng trống."
         return _clarify(f"Bạn cho biết {', '.join(missing)}{target} nhé (giờ Việt Nam)."
                         f" Ví dụ: ngày mai từ 8h đến 10h.{hint}")
@@ -80,7 +101,7 @@ def _booking(draft, owner, session, state):
         check = _read("check_room_availability", args, owner)
         info = check.arguments["results"]
         if info["capacity"] < minimum:
-            problem = f"{room} chỉ có {info['capacity']} chỗ."
+            problem = f"{room} chỉ có {info['capacity']} chỗ, thiếu {minimum - info['capacity']} chỗ."
         elif equipped is not None and room not in equipped:
             problem = f"{room} chưa có đủ thiết bị sẵn sàng."
         elif not info["available"]:
@@ -207,9 +228,17 @@ def _route(text, owner, session, state):
     if session and (match := re.fullmatch(r"(?:(?:toi|minh|em) (?:muon |can )?)?tra "
                                          r"(?:luot|phieu) muon (?:ma )?(\d{1,18})(?: nhe)?", query)):
         return agent.Proposal("proposed", "return_loan", {"loan_id": match[1]}, "Xác nhận trả thiết bị.")
-    if (choices or awaiting == "borrow") and (
+    # Chỉ xử lý lệnh trọn vẹn. Dùng cả câu gốc để phân biệt “tôi muốn” và “tôi mượn”.
+    asset = None
+    if session and re.fullmatch(
+        r"(?:(?:ban )?cho (?:toi|minh|em) |(?:toi|minh|em) (?:(?:muon|can|xin) )?)?"
+        r"muon (?:mot )?(?:(?:chiec )?may |thiet bi |tai san )?(?:(?:co )?ma )?ts\d+(?: nhe| nha)?", query
+    ):
+        asset = agent.requested_asset(text)
+    elif (choices or awaiting == "borrow") and (
             match := re.fullmatch(r"(?:(?:toi |minh )?chon )?(ts\d+)(?: nhe)?", query)):
         asset = match[1].upper()
+    if asset:
         if not choices or asset in choices:
             return agent.Proposal("proposed", "create_loan", {"asset_id": asset}, f"Mượn {asset}.")
         state["assets"] = choices
@@ -225,6 +254,10 @@ def _route(text, owner, session, state):
     try:
         draft = booking_dialog.parse(text, pending, datetime.now(VIETNAM).date())
     except (ValueError, OverflowError) as error:
+        if str(error) == "size":
+            if pending:
+                state["draft"] = pending
+            return _clarify("Bạn cho biết tổng số người cần chỗ, kể cả giảng viên, nhé.")
         if str(error) == "equipment":
             return _clarify("Mình lọc theo loại thiết bị đang sẵn sàng: máy chiếu, laptop, máy đo hoặc kính hiển vi. "
                             "Chưa hỗ trợ lọc theo số lượng. Bạn cần loại nào?")

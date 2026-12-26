@@ -51,7 +51,11 @@ function describeApiProposal(proposal) {
 }
 
 function isCatalogQuestion(text) {
-  const words = text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+  const words = text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d")
+    .trim().replace(/\s+/g, " ");
+  if (/\b(?:lab\s*\d+|lop|nhom|doan|sinh vien|hoc sinh|hoc vien|sv)\b/.test(words) &&
+      /\d\s*(?:nguoi|cho|ban|sinh vien|hoc sinh|hoc vien|sv)\b/.test(words)) return false;
+  if (/\b(?:(?:doi|chuyen) (?:sang |tu )?(?:lich|phong|lab\s*\d+)|phong khac|con phong nao|con (?:phong )?lab\s*\d+)\b/.test(words)) return false;
   if (/\b(phan tich|so sanh|vi sao|tai sao|lua chon|tom tat|de xuat|tu van|goi y|phuong an|dieu chuyen|nen chuyen|nen tra|uu tien tra|tra .* truoc|sap (den|toi) han|thong ke|bao cao|hieu suat|ban nhat|toi uu|phan bo lai|phong (do|nay|ay))\b/.test(words)) return false;
   if (/\b(nhieu|it) nhat\b(?! \d+ (nguoi|cho))/.test(words)) return false;
   if (assistantFollowUp && /\b(?:lab\s*\d+|ts\d+|phong|chon|doi|luc|ngay|laptop|may chieu|may do|kinh hien vi)\b/.test(words)) return false;

@@ -75,6 +75,16 @@ test("chế độ tự nhận biết phân biệt tra cứu với đề nghị m
   assert.deepEqual(ui.calls.map(({ path }) => path), ["/api/rag/ask", "/api/agent/propose"]);
 });
 
+test("đổi phòng đi vào hội thoại thay vì tra danh mục", async () => {
+  for (const text of ["Đổi phòng", "Chuyển sang phòng LAB02", "Tôi muốn đặt phognf",
+    "LAB03 và lớp tôi có khoảng 45 sinh viên", "LAB03 có đủ chỗ cho 45 người không?"]) {
+    const ui = setup({ mode: "auto" });
+    ui.responses.push([200, { status: "clarify", reason: "Bạn cần phòng vào ngày nào?" }]);
+    await ui.send(text);
+    assert.equal(ui.calls[0].path, "/api/agent/propose");
+  }
+});
+
 test("chế độ tự nhận biết giữ mã phòng và mã máy trong hội thoại", async () => {
   const ui = setup({ mode: "auto" });
   for (const [question, reply] of [["Tôi muốn đặt phòng", "LAB02"], ["Cho mình mượn máy chiếu", "TS0004"]]) {

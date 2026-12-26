@@ -91,6 +91,9 @@ def chat(messages: list, tools: list | None = None, *, schema: dict | None = Non
     global _readiness
     body = {"model": config.MO_HINH_SINH, "messages": messages, "stream": False,
             "options": {"temperature": 0}}
+    # Dành ngân sách token cho JSON và lệnh gọi công cụ, không cho phần suy luận.
+    if config.MO_HINH_SINH.startswith("qwen3.5:"):
+        body["think"] = False
     if tools:
         body["tools"] = tools
     else:

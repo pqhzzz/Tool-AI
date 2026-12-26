@@ -6,6 +6,14 @@ from app import agent_store, config, llm
 from app.main import app
 
 
+def test_qwen_structured_output(monkeypatch):
+    monkeypatch.setattr(config, "MO_HINH_SINH", "qwen3.5:4b")
+    monkeypatch.setattr(llm, "_request", lambda path, validate, *, body: body)
+    for options in ({"tools": agent_store.READ_TOOLS}, {"schema": {"type": "object"}}, {}):
+        body = llm.chat([], **options)
+        assert body["model"] == "qwen3.5:4b" and body["think"] is False
+
+
 def test_backend_recovers_after_ollama_restart(tmp_path, monkeypatch, caplog):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "rag.db"))
     agent_store.initialize()

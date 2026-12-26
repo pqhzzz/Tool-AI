@@ -81,7 +81,8 @@ thời điểm do Ollama trả về với câu gốc.
 Đánh giá trong PowerShell với mô hình đã cài trên máy:
 
 ```powershell
-$env:MO_HINH_SINH = "qwen2.5:3b"  # Hoặc llama3.2
+ollama pull qwen3.5:4b
+$env:MO_HINH_SINH = "qwen3.5:4b"
 python -m scripts.danh_gia_agent --live --dialog
 ```
 

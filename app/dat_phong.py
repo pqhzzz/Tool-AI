@@ -4,7 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, StringConstraints
 
-from . import db_ops
+from . import db, db_ops
+from .audit_ops import append_audit_log_conn
 from .auth import current_owner
 
 router = APIRouter(tags=["Phòng và đặt phòng"])
@@ -20,6 +21,19 @@ class BookingCreate(BaseModel, extra="forbid"):
     end: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)
     ]
+
+
+class RoomChange(BaseModel, extra="forbid"):
+    from_room: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+    room_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
+
+
+@router.post("/api/bookings/{booking_id}/change-room")
+def change_room(booking_id: int, body: RoomChange, owner: Annotated[str, Depends(current_owner)]):
+    with db.connection(write=True) as conn:
+        result = db_ops.change_room(conn, owner, str(booking_id), body.from_room, body.room_id, execute=True)
+        append_audit_log_conn(conn, "booking.room_changed", "booking", str(booking_id), actor_id=owner, details=result)
+        return result
 
 
 @router.get("/api/rooms")

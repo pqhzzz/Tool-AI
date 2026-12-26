@@ -157,6 +157,22 @@ def check_booking(conn, room_id, start, end):
         raise DataError(409, "Phòng đã có lịch trong khoảng thời gian này.")
 
 
+def change_room(conn, owner, booking_id, from_room, room_id, *, start=None, end=None, execute=False):
+    """Đọc lại lịch trong giao dịch ghi; giữ nguyên mã lịch, chủ và hai mốc giờ."""
+    row = conn.execute("SELECT room,start,end FROM bookings WHERE id=? AND owner=?",
+                       (booking_id, owner)).fetchone()
+    if not row:
+        raise DataError(404, "Không tìm thấy lịch của bạn.")
+    if row["room"] != from_room or (start is not None and (row["start"], row["end"]) != (start, end)):
+        raise DataError(409, "Lịch đã thay đổi. Hãy kiểm tra lại trước khi đổi phòng.")
+    if room_id == from_room:
+        raise DataError(422, "Bạn cần chọn phòng khác phòng hiện tại.")
+    check_booking(conn, room_id, row["start"], row["end"])
+    if execute:
+        conn.execute("UPDATE bookings SET room=? WHERE id=? AND owner=?", (room_id, booking_id, owner))
+    return {"booking_id": int(booking_id), "from_room": from_room, "room_id": room_id}
+
+
 def create_booking(room_id, start, end, owner, *, connection=None):
     start_utc = _utc_datetime(start, "start")
     end_utc = _utc_datetime(end, "end")

@@ -58,6 +58,7 @@ function apiBooking(row) {
 }
 
 function replaceApiBookings(rows) {
+  $("#change-room").open = false;
   state.bookings = rows.map(apiBooking);
   renderSchedule();
 }
@@ -136,6 +137,7 @@ async function connectApi(event) {
 }
 
 function setupApiMode() {
+  setupRoomChange();
   $("#toggle-password").addEventListener("click", (event) => {
     const password = $("#login-password");
     const show = password.type === "password";

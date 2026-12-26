@@ -67,6 +67,9 @@ h2 { font-size: 1.08rem; line-height: 1.35; }
 .schedule-week .slot { display: block; margin-right: 0; }
 .padded, .booking-form { padding: 19px 20px; }
 .booking-form form { margin-top: 15px; }
+#change-room summary { cursor: pointer; color: var(--accent-dark); }
+#change-form { display: grid; gap: 12px; }
+#change-status:not(:empty) { margin-top: 10px; }
 #booking-fields { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .booking-message { margin-top: 12px; }
 .api-access { margin-bottom: 22px; }

@@ -74,6 +74,37 @@ def test_clear_loan_request_without_model(ask):
     assert not db_ops.list_loans(owner="A", active_only=True)
 
 
+def test_change_unfinished_booking(ask):
+    start = ask("tôi muốn đặt phognf")
+    assert start["status"] == "clarify" and "giờ bắt đầu" in start["reason"]
+    hours = ask("tôi muốn đặt phòng lab từ 8h đến 10h")
+    assert "08:00–10:00" in hours["reason"] and "ngày nào" in hours["reason"]
+    assert "đổi sang phòng nào" in ask("tôi muốn đổi phòng")["reason"]
+    assert "LAB02" in ask("LAB02")["reason"]
+    check = ask("ngày mai")
+    assert check["status"] == "answered" and "token" not in check
+    assert check["arguments"]["results"]["room_id"] == "LAB02"
+    assert "08:00" in check["reason"] and "10:00" in check["reason"]
+    assert ask("Đặt phòng đó")["arguments"]["room_id"] == "LAB02"
+    assert not db_ops.list_bookings(owner="A")
+
+
+def test_change_with_new_time_requires_one_room(ask):
+    assert "token" not in ask("Đổi sang LAB01 hoặc LAB02 ngày mai 8h-10h")
+    result = ask("Đổi phòng sang LAB02 ngày mai 8h-10h")
+    assert result["status"] == "answered" and "token" not in result
+    assert "LAB02" in result["reason"] and "08:00" in result["reason"]
+
+
+def test_compare_after_proposal_does_not_rebook(ask):
+    proposed = ask("Đặt LAB01 ngày mai 8h-10h")
+    assert proposed["status"] == "proposed"
+    check = ask("Đổi sang LAB02")
+    assert check["status"] == "answered" and "token" not in check
+    assert check["arguments"]["query"] == {**proposed["arguments"], "room_id": "LAB02"}
+    assert "không hủy" in check["reason"] and not db_ops.list_bookings(owner="A")
+
+
 @pytest.mark.parametrize("question", [
     "LAB01 trống từ 8h đến 10h ngày mai không?",
     "Tôi cần một phòng cho 40 người ngày mai 8h-10h",

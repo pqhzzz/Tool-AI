@@ -1,6 +1,7 @@
 """Lượt tra cứu và làm rõ có tham số được phân tích trên máy chủ."""
 import json
 import re
+from dataclasses import replace
 from datetime import datetime
 from time import time
 
@@ -109,7 +110,8 @@ def _booking(draft, owner, session, state):
         elif searching:
             return check
         else:
-            state.pop("draft")
+            # Chỉ dùng lại để tra phòng thay thế, không nối vào lệnh đặt mới.
+            state["last_offer"] = state.pop("draft")
             return agent.Proposal("proposed", "create_booking", args, "Xác nhận đặt phòng theo giờ Việt Nam.")
         draft.pop("room_id")
     result = _read("find_available_rooms", {**slot, "capacity": minimum}, owner)
@@ -139,6 +141,7 @@ def remember(owner, session, request, summary, state=None):
         if agent.invalid_request(request):
             return
         state = _context(owner, session)
+        state.pop("last_offer", None)
     state["history"] = state.get("history", [])[-6:] + [
         {"role": "user", "content": request[:300]},
         {"role": "assistant", "content": summary[:400]},
@@ -181,8 +184,50 @@ def handle(request, owner, session):
     return result
 
 
+def _change_room(text, owner, session, state):
+    """Ưu tiên lịch đã đặt; đổi lựa chọn trong bản nháp chỉ là tra cứu."""
+    recent = state.pop("last_offer", None)
+    pending = state.get("draft") or recent or {}
+    other = re.fullmatch(r"con (?:phong )?(lab\d+)(?: thi sao)?", text)
+    if not (other and pending) and not re.search(
+        r"\b(?:(?:doi|chuyen) (?:sang )?(?:phong|lab\d+)|phong khac)\b", text
+    ):
+        return None
+    change = other or re.fullmatch(
+        r"(?:(?:toi|minh|em) (?:muon |can )?|(?:giup|cho) (?:toi|minh|em) )?"
+        r"(?:(?:doi|chuyen)(?: phong)?(?: sang(?: phong)?)?|(?:tim )?phong khac)"
+        r"(?: (lab\d+\b.*))?(?: nhe| nha| giup (?:toi|minh|em))?", text)
+    if not change:
+        return _clarify("Bạn muốn đổi lịch nào? Ví dụ: “Đổi lịch #42 sang LAB02”.")
+    draft = {**pending, "intent": "search"}
+    draft.pop("offered", None)
+    old = draft.pop("room_id", None)
+    if change[1]:
+        try:
+            draft = booking_dialog.parse(change[1], draft, datetime.now(VIETNAM).date())
+        except (ValueError, OverflowError):
+            draft = None
+        if not draft or draft["intent"] != "search":
+            return _clarify("Bạn kiểm tra lại phòng và thời gian nhé. Ví dụ: “Đổi sang LAB02 ngày mai 8h–10h”.")
+    for key in ("plans", "assets", "awaiting"):
+        state.pop(key, None)
+    notice = "Mình chỉ tra lịch, không hủy đề xuất hay thay đổi lịch đã xác nhận. " if recent or not pending else ""
+    if not pending and not change[1]:
+        state["draft"] = draft
+        return _clarify("Để tìm phòng khác, bạn cho mình ngày và khung giờ nhé.")
+    if not change[1]:
+        state["draft"] = draft
+        target = f"thay {old} bằng" if old else "đổi sang"
+        return _clarify(notice + f"Bạn muốn {target} phòng nào? Hãy gửi mã phòng mới. "
+                        "Mình sẽ giữ các điều kiện còn lại và kiểm tra lịch.")
+    result = _booking(draft, owner, session, state)
+    return replace(result, reason=notice + result.reason)
+
+
 def _route(text, owner, session, state):
     query = rag.normalize(text)
+    if change := _change_room(booking_dialog.normalize(text), owner, session, state):
+        return change
     if re.fullmatch(r"(?:con )?phong (?:do|nay|ay) (?:co |chua duoc )?(?:bao nhieu (?:cho|nguoi)|may cho)", query):
         history = state.get("history")
         rooms = set(re.findall(r"\bLAB\d+\b", history[-1]["content"])) if history else set()

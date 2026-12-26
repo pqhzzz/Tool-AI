@@ -17,6 +17,7 @@ function configureApiAssistant() {
   const tomorrow = formatDate(labStamp(Date.now() + 86400000).date);
   const examples = [
     ["Gợi ý phòng", `Gợi ý phòng cho 40 người có máy chiếu ngày ${tomorrow} từ 8h đến 10h.`],
+    ["Đổi phòng", "Tôi muốn đổi phòng đã đặt"],
     ["Thử mượn thiết bị", "Cho mình mượn một máy chiếu nhé."],
     ["Tra cứu tài sản", "TS0001 ở phòng nào?"],
     ["Ưu tiên trả", "Tôi nên trả thiết bị nào trước?"],
@@ -36,9 +37,12 @@ function configureApiAssistant() {
 function describeApiProposal(proposal) {
   const args = proposal.arguments;
   switch (proposal.action) {
+    case "change_room":
     case "create_booking": {
       const start = labStamp(args.start);
       const end = labStamp(args.end);
+      if (proposal.action === "change_room") return ["Đổi phòng",
+        `Lịch #${args.booking_id} · ${args.from_room} → ${args.room_id} · ${formatDate(start.date)} ${start.time} – ${formatDate(end.date)} ${end.time} (giờ Việt Nam). ${proposal.reason || ""}`];
       return ["Đặt phòng thí nghiệm", `${args.room_id} · ${formatDate(start.date)} ${start.time} – ${formatDate(end.date)} ${end.time} (giờ Việt Nam). Chỉ đặt phòng, không giữ thiết bị.`];
     }
     case "create_loan":
@@ -142,11 +146,12 @@ async function handleApiAssistant(text) {
         }
         throw error;
       }
-      const updates = result.action === "create_booking"
+      const booking = ["create_booking", "change_room"].includes(result.action);
+      const updates = booking
         ? [refreshApiBookings()] : [loadApiLoans(), loadApiAssets()];
       const refreshed = (await Promise.allSettled(updates))
         .every((update) => update.status === "fulfilled" && update.value === true);
-      const updated = result.action === "create_booking" ? "Lịch đã được cập nhật." :
+      const updated = booking ? "Lịch đã được cập nhật." :
         "Danh mục và phiếu mượn đã được cập nhật.";
       return { ok: true, message: `${title} thành công. ` +
         (refreshed ? updated : "Chưa tải lại được trạng thái. Mở lịch hoặc danh mục để tải lại.") };

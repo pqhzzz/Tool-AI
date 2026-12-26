@@ -21,7 +21,9 @@ _ACTION_FIELDS = {
     "create_loan": ("asset_id",),
     "return_loan": ("loan_id",),
 }
-ALLOWED_ACTIONS = frozenset(_ACTION_FIELDS)
+# Chỉ bộ xử lý hội thoại có quyền dựng đề xuất đổi phòng từ lịch thật.
+_SERVER_FIELDS = {**_ACTION_FIELDS, "change_room": ("booking_id", "from_room", "room_id", "start", "end")}
+ALLOWED_ACTIONS = frozenset(_SERVER_FIELDS)
 _MAX_ROUNDS, _MAX_CALLS = 3, 5
 
 
@@ -94,7 +96,7 @@ def _unavailable(reason: str) -> Proposal:
 def _validate_arguments(action: str, arguments: Any) -> str | None:
     if not isinstance(arguments, dict):
         return "Đề xuất thiếu arguments hợp lệ."
-    if set(arguments) != set(_ACTION_FIELDS[action]):
+    if set(arguments) != set(_SERVER_FIELDS[action]):
         return "Arguments không khớp schema của action."
     if any(not isinstance(value, str) or not value.strip() for value in arguments.values()):
         return "Arguments phải là chuỗi không rỗng."
@@ -130,7 +132,7 @@ def validate_model_result(content: object) -> Proposal:
     action = result.get("action")
     arguments = result.get("arguments", {})
     reason = result.get("reason", "")
-    if not isinstance(action, str) or action not in ALLOWED_ACTIONS:
+    if not isinstance(action, str) or action not in _ACTION_FIELDS:
         return _rejected("Hành động không nằm trong danh sách được phép.")
     if not isinstance(reason, str) or not reason.strip():
         return _rejected("Đề xuất thiếu reason hợp lệ.")

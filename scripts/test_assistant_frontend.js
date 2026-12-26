@@ -152,6 +152,7 @@ test("đang phân tích rồi chờ xác nhận, hủy không gửi yêu cầu g
 
 for (const scenario of [
   { name: "đặt thành công", status: 200, action: "create_booking", loads: ["bookings"], message: /Lịch đã được cập nhật/ },
+  { name: "đổi phòng thành công", status: 200, action: "change_room", loads: ["bookings"], message: /Đổi phòng thành công/ },
   { name: "trùng lịch", status: 409, action: "create_booking", loads: [], message: /Phòng đã có lịch/ },
   { name: "mượn thành công", status: 200, action: "create_loan", loads: ["loans", "assets"], message: /phiếu mượn đã được cập nhật/ },
   { name: "trả thành công", status: 200, action: "return_loan", loads: ["loans", "assets"], message: /Trả thiết bị thành công/ },
